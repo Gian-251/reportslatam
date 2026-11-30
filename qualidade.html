@@ -92,6 +92,8 @@
         .neg { color: #c4122e }
 
         .chartbox { height: 350px; margin-top: 18px; position: relative }
+        .chart-scroll { margin-top: 18px; overflow-x: auto }
+        .chart-inner { height: 440px; position: relative; width: 100% }
         .note { color: #626a73; font-size: 13px; margin: 10px 0 0 }
 
         #toast {
@@ -190,6 +192,61 @@
         };
         const WEEKS = ['w1', 'w2', 'w3', 'w4'];
         const COLORS = ['#00205b', '#e31837', '#20b65a', '#ffcc00', '#6c757d'];
+
+        // Rótulos de valores dentro dos gráficos
+        // Plugin próprio (sem dependência externa): desenha o valor de cada barra/ponto.
+        // Opções por dataset em `vl`: { rotate: true } para texto vertical, { box: true } para quadro branco, { size } para fonte.
+        const valueLabels = {
+            id: 'valueLabels',
+            afterDatasetsDraw(chart) {
+                const ctx = chart.ctx;
+                chart.data.datasets.forEach((ds, di) => {
+                    if (!chart.isDatasetVisible(di)) return;
+                    const o = ds.vl || {};
+                    const size = o.size || 12;
+                    chart.getDatasetMeta(di).data.forEach((el, i) => {
+                        const v = Number(ds.data[i]);
+                        if (isNaN(v)) return;
+                        const text = fmt(v);
+                        const neg = v < 0;
+                        ctx.save();
+                        ctx.font = `bold ${size}px sans-serif`;
+                        ctx.fillStyle = '#222';
+                        if (o.box) {
+                            const w = ctx.measureText(text).width + 10;
+                            const h = size + 6;
+                            const bx = el.x - w / 2;
+                            const by = el.y - h - 8;
+                            ctx.fillStyle = '#fff';
+                            ctx.strokeStyle = '#6c757d';
+                            ctx.lineWidth = 1;
+                            ctx.fillRect(bx, by, w, h);
+                            ctx.strokeRect(bx, by, w, h);
+                            ctx.fillStyle = '#222';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(text, el.x, by + h / 2);
+                        } else if (o.rotate) {
+                            ctx.translate(el.x, el.y + (neg ? 6 : -6));
+                            ctx.rotate(-Math.PI / 2);
+                            ctx.textAlign = neg ? 'right' : 'left';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(text, 0, 0);
+                        } else {
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = neg ? 'top' : 'bottom';
+                            ctx.fillText(text, el.x, el.y + (neg ? 6 : -6));
+                        }
+                        ctx.restore();
+                    });
+                });
+            }
+        };
+
+        // Legenda padrão dos gráficos (sempre visível, no topo)
+        function stdLegend() {
+            return { display: true, position: 'top', labels: { usePointStyle: true, boxWidth: 10, padding: 16, font: { size: 13 } } };
+        }
 
         /* ===== Dados de exemplo ===== */
         const defaultAgents = [
@@ -326,7 +383,7 @@
                     </div>
                     <div class="table-wrap"><table class="table table-bordered table-sm mb-0" id="supTable_${k}"></table></div>
                     <p class="note">${cfg.higherIsBetter ? 'Quanto maior, melhor.' : 'Quanto menor, melhor.'} “Média semanal” é a média da 1ª à 4ª semana; “Δ Mês − Média” compara o resultado mensal com essa média.</p>
-                    <div class="chartbox"><canvas id="supChart_${k}"></canvas></div>
+                    <div class="chart-scroll"><div class="chart-inner"><canvas id="supChart_${k}"></canvas></div></div>
                 </section>`).join('');
         }
 
@@ -455,6 +512,7 @@
 
             agentChartInstance = new Chart(context, {
                 type: 'bar',
+                plugins: [valueLabels],
                 data: {
                     labels,
                     datasets: [
@@ -462,7 +520,15 @@
                         { label: '2ª semana — ' + labelMap[metric], data: values2, backgroundColor: '#e31837', borderRadius: 4 }
                     ]
                 },
-                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: stdLegend(),
+                        title: { display: true, text: `${labelMap[metric]} por agente — 1ª × 2ª semana` }
+                    },
+                    scales: { y: { beginAtZero: true, grace: '10%', title: { display: true, text: labelMap[metric] } } }
+                }
             });
         }
 
@@ -478,7 +544,8 @@
                     label: `${i + 1}ª semana`,
                     data: supervisors.map(s => Number(s[k][w]) || 0),
                     backgroundColor: COLORS[i],
-                    borderRadius: 4
+                    borderRadius: 4,
+                    vl: { rotate: true, size: 12 }
                 })),
                 {
                     type: 'line',
@@ -490,18 +557,26 @@
                     borderDash: [6, 4],
                     pointRadius: 5,
                     pointStyle: 'rectRot',
-                    tension: 0
+                    tension: 0,
+                    vl: { box: true, size: 12 }
                 }
             ];
 
+            // Largura proporcional ao número de supervisores (rolagem lateral se necessário)
+            canvas.parentElement.style.minWidth = Math.max(700, supervisors.length * 170) + 'px';
+
             supCharts[k] = new Chart(canvas.getContext('2d'), {
+                plugins: [valueLabels],
                 data: { labels, datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
-                    plugins: { title: { display: true, text: `${IND[k].label} — semanas × resultado mensal` } },
-                    scales: { y: { beginAtZero: true } }
+                    plugins: {
+                        legend: stdLegend(),
+                        title: { display: true, text: `${IND[k].label} — semanas × resultado mensal` }
+                    },
+                    scales: { y: { beginAtZero: true, grace: '12%', title: { display: true, text: IND[k].label } } }
                 }
             });
         }

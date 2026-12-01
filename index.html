@@ -8,426 +8,100 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        :root {
-            --navy: #123b68;
-            --blue: #2788a5;
-            --red: #b00000;
-            --bg: #f3f6fa;
-            --ink: #182330;
-            --line: #d8e0e8
-        }
+        :root { --navy: #123b68; --blue: #2788a5; --red: #b00000; --bg: #f3f6fa; --ink: #182330; --line: #d8e0e8 }
+        * { box-sizing: border-box }
+        .app-content { min-width: 0; flex: 1 }
+        .app-navbar { background: #0b2850; border-bottom: 3px solid #e31837; box-shadow: 0 3px 12px #102b4520; position: sticky; top: 0; z-index: 1020 }
+        .app-navbar .navbar-brand, .app-navbar .nav-link { color: white }
+        .app-navbar .nav-link { border-radius: 6px; padding: 9px 13px; transition: background-color .18s ease, color .18s ease }
+        .app-navbar .nav-link:hover, .app-navbar .nav-link.active { background: #ffffff1a; color: white }
+        .app-navbar .nav-link i { margin-right: 6px }
+        .app-navbar .navbar-toggler { align-items: center; border-color: #ffffff80; color: white; display: inline-flex; gap: 7px }
+        .app-navbar .navbar-toggler:focus { box-shadow: 0 0 0 .2rem #ffffff55 }
+        .btn, button { transition: transform .16s ease, filter .16s ease, box-shadow .16s ease }
+        .btn:hover, button:hover { transform: translateY(-1px) }
+        .btn:active, button:active { transform: translateY(0) }
+        :focus-visible { outline: 3px solid #2788a580; outline-offset: 2px }
+        body { margin: 0; background: var(--bg); font: 14px Arial, sans-serif; color: var(--ink) }
+        header { background: linear-gradient(110deg, #143e6d, #2688a5); color: white; padding: 22px 28px }
+        header h1 { margin: 0 0 6px; font-size: 25px }
+        header p { margin: 0; opacity: .9 }
+        main { max-width: 1450px; margin: 20px auto; padding: 0 18px; display: grid; grid-template-columns: 390px 1fr; gap: 18px }
+        .panel { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px #102b4510 }
+        h2 { font-size: 17px; margin: 0 0 14px; color: var(--navy) }
+        label { display: block; font-weight: bold; font-size: 12px; margin: 11px 0 5px }
+        input, select, textarea { width: 100%; border: 1px solid #cbd5df; border-radius: 6px; padding: 9px; font: 13px Arial; background: white }
+        button { border: 0; border-radius: 7px; padding: 10px 13px; font-weight: bold; cursor: pointer }
+        .primary { background: #167fa0; color: white }
+        .secondary { background: #e8eef4; color: #163b5d }
+        .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px }
+        #file { padding: 8px; background: #f7f9fb }
+        .status { font-size: 12px; color: #526477; margin-top: 8px }
+        #results { max-height: 370px; overflow: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 7px }
+        .case { padding: 10px; border-bottom: 1px solid #e8edf2; cursor: pointer; font-size: 12px }
+        .case:hover, .case.active { background: #eaf5fa }
+        .case strong { display: block; font-size: 13px; margin-bottom: 4px }
+        small { color: #617386 }
+        .formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+        .formgrid .wide { grid-column: 1/-1 }
 
-        * {
-            box-sizing: border-box
-        }
+        /* Barra de formatação */
+        .rtoolbar { position: sticky; top: 62px; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; background: white; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin-bottom: 10px; box-shadow: 0 2px 8px #102b4515 }
+        .tbgroup { display: flex; align-items: center; gap: 4px; padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--line) }
+        .tbgroup:last-of-type { border-right: 0 }
+        .tbgroup button { padding: 6px 9px; min-width: 32px; background: #e8eef4; color: #163b5d }
+        .tbgroup .sw { width: 22px; height: 22px; min-width: 22px; padding: 0; border-radius: 50%; border: 1px solid #8a9aab }
+        .tbgroup .sw.none { background: white; color: #a90000; font-size: 13px; line-height: 1 }
+        .tbgroup input[type=color] { width: 30px; height: 28px; padding: 1px; border-radius: 6px; cursor: pointer }
+        .tbgroup select { width: auto; padding: 6px }
+        .tblabel { font-size: 11px; color: #526477; font-weight: bold }
+        #tbhint { font-size: 11px; color: #a90000; margin-left: auto }
 
-        .app-content {
-            min-width: 0;
-            flex: 1
-        }
+        .reportwrap { overflow: auto; background: #e9edf1; padding: 18px; border-radius: 10px }
+        #report { width: 100%; min-width: 650px; min-height: 540px; background: white; border: 1px solid #9a9a9a; position: relative; padding: 26px 36px 24px 115px; overflow: hidden }
+        #report.blue { border: 1px solid #888 }
+        #report.red { border: 1px solid #bd7777 }
+        .swoosh { position: absolute; left: 0; top: 0; bottom: 0; width: 85px; background: #426c9e; border-radius: 0 100px 100px 0; z-index: 0 }
+        #report.red .swoosh { background: #990000 }
+        .world { position: absolute; top: 10px; left: 8px; color: white; font-size: 23px; opacity: .9 }
+        .plane { position: absolute; right: 15px; bottom: 25px; color: #426c9e; font-size: 48px; transform: rotate(-30deg); pointer-events: none }
+        #report.red .plane { color: #990000 }
+        .reportcontent { position: relative; z-index: 1 }
+        .reporttitle { text-align: center; font-size: 29px; font-weight: bold; color: #2685a3; margin: 12px 0 15px }
+        #report.red .reporttitle { color: #b00000 }
+        .meta { display: grid; grid-template-columns: 1.6fr .6fr 1fr; gap: 12px; line-height: 1.6; margin-bottom: 8px }
+        .meta div { font-size: 13px }
+        .meta .wide { grid-column: 1/-1 }
+        .reportid { margin: 12px 0; font-size: 13px }
+        .desc { border: 1px solid #aaa; padding: 10px; margin-top: 12px; font-size: 12px; line-height: 1.45 }
+        .desc h3 { text-align: center; margin: 0 0 12px; font-size: 14px; font-weight: bold }
+        .desc .field { margin: 9px 0 }
+        .desc .field-label { font-weight: bold; display: inline-block; margin-bottom: 2px }
+        .descfooter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin-top: 9px }
+        .descfooter p { margin: 0 }
+        .foot { font-size: 11px; color: #777; text-align: right; margin-top: 10px }
 
-        .app-navbar {
-            background: #0b2850;
-            border-bottom: 3px solid #e31837;
-            box-shadow: 0 3px 12px #102b4520;
-            position: sticky;
-            top: 0;
-            z-index: 1020
-        }
+        /* Campos editáveis direto no report */
+        .rich { white-space: pre-wrap; min-height: 1.5em; padding: 2px 4px; margin: 1px -4px; border-radius: 4px; outline: 0 }
+        .rich ul, .rich ol { margin: 4px 0; padding-left: 22px; white-space: normal }
+        .inl { display: inline-block; min-width: 24px; padding: 0 3px; border-radius: 4px; outline: 0 }
+        .rich:hover, .inl:hover { box-shadow: 0 0 0 1px #8fb3c9 }
+        .rich:focus, .inl:focus { box-shadow: 0 0 0 2px #2788a5aa; background: #f8fcfe }
+        .rich:empty::before, .inl:empty::before { content: attr(data-ph); color: #9aa5b1 }
+        #report.exporting .rich, #report.exporting .inl { box-shadow: none !important; background: none !important }
+        #report.exporting .rich:empty::before, #report.exporting .inl:empty::before { content: none }
 
-        .app-navbar .navbar-brand,
-        .app-navbar .nav-link {
-            color: white
-        }
-
-        .app-navbar .nav-link {
-            border-radius: 6px;
-            padding: 9px 13px;
-            transition: background-color .18s ease, color .18s ease
-        }
-
-        .app-navbar .nav-link:hover,
-        .app-navbar .nav-link.active {
-            background: #ffffff1a;
-            color: white
-        }
-
-        .app-navbar .nav-link i {
-            margin-right: 6px
-        }
-
-        .app-navbar .navbar-toggler {
-            align-items: center;
-            border-color: #ffffff80;
-            color: white;
-            display: inline-flex;
-            gap: 7px
-        }
-
-        .app-navbar .navbar-toggler:focus {
-            box-shadow: 0 0 0 .2rem #ffffff55
-        }
-
-        .btn,
-        button {
-            transition: transform .16s ease, filter .16s ease, box-shadow .16s ease
-        }
-
-        .btn:hover,
-        button:hover {
-            transform: translateY(-1px)
-        }
-
-        .btn:active,
-        button:active {
-            transform: translateY(0)
-        }
-
-        :focus-visible {
-            outline: 3px solid #2788a580;
-            outline-offset: 2px
-        }
-
-        body {
-            margin: 0;
-            background: var(--bg);
-            font: 14px Arial, sans-serif;
-            color: var(--ink)
-        }
-
-        header {
-            background: linear-gradient(110deg, #143e6d, #2688a5);
-            color: white;
-            padding: 22px 28px
-        }
-
-        header h1 {
-            margin: 0 0 6px;
-            font-size: 25px
-        }
-
-        header p {
-            margin: 0;
-            opacity: .9
-        }
-
-        main {
-            max-width: 1450px;
-            margin: 20px auto;
-            padding: 0 18px;
-            display: grid;
-            grid-template-columns: 390px 1fr;
-            gap: 18px
-        }
-
-        .panel {
-            background: white;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 18px;
-            box-shadow: 0 2px 8px #102b4510
-        }
-
-        h2 {
-            font-size: 17px;
-            margin: 0 0 14px;
-            color: var(--navy)
-        }
-
-        label {
-            display: block;
-            font-weight: bold;
-            font-size: 12px;
-            margin: 11px 0 5px
-        }
-
-        input,
-        select,
-        textarea {
-            width: 100%;
-            border: 1px solid #cbd5df;
-            border-radius: 6px;
-            padding: 9px;
-            font: 13px Arial;
-            background: white
-        }
-
-        textarea {
-            min-height: 90px;
-            resize: vertical
-        }
-
-        button {
-            border: 0;
-            border-radius: 7px;
-            padding: 10px 13px;
-            font-weight: bold;
-            cursor: pointer
-        }
-
-        .primary {
-            background: #167fa0;
-            color: white
-        }
-
-        .secondary {
-            background: #e8eef4;
-            color: #163b5d
-        }
-
-        .danger {
-            background: #a90000;
-            color: white
-        }
-
-        .btnrow {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 12px
-        }
-
-        #file {
-            padding: 8px;
-            background: #f7f9fb
-        }
-
-        .status {
-            font-size: 12px;
-            color: #526477;
-            margin-top: 8px
-        }
-
-        #results {
-            max-height: 370px;
-            overflow: auto;
-            margin-top: 10px;
-            border: 1px solid var(--line);
-            border-radius: 7px
-        }
-
-        .case {
-            padding: 10px;
-            border-bottom: 1px solid #e8edf2;
-            cursor: pointer;
-            font-size: 12px
-        }
-
-        .case:hover,
-        .case.active {
-            background: #eaf5fa
-        }
-
-        .case strong {
-            display: block;
-            font-size: 13px;
-            margin-bottom: 4px
-        }
-
-        small {
-            color: #617386
-        }
-
-        .formgrid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px
-        }
-
-        .formgrid .wide {
-            grid-column: 1/-1
-        }
-
-        .reportwrap {
-            overflow: auto;
-            background: #e9edf1;
-            padding: 18px;
-            border-radius: 10px
-        }
-
-        #report {
-            width: 100%;
-            min-width: 650px;
-            min-height: 540px;
-            background: white;
-            border: 1px solid #9a9a9a;
-            position: relative;
-            padding: 26px 36px 24px 115px;
-            overflow: hidden
-        }
-
-        #report.blue {
-            border: 1px solid #888
-        }
-
-        #report.red {
-            border: 1px solid #bd7777
-        }
-
-        .swoosh {
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 85px;
-            background: #426c9e;
-            border-radius: 0 100px 100px 0;
-            z-index: 0
-        }
-
-        #report.red .swoosh {
-            background: #990000
-        }
-
-        .world {
-            position: absolute;
-            top: 10px;
-            left: 8px;
-            color: white;
-            font-size: 23px;
-            opacity: .9
-        }
-
-        .plane {
-            position: absolute;
-            right: 15px;
-            bottom: 25px;
-            color: #426c9e;
-            font-size: 48px;
-            transform: rotate(-30deg)
-        }
-
-        #report.red .plane {
-            color: #990000
-        }
-
-        .reportcontent {
-            position: relative;
-            z-index: 1
-        }
-
-        .reporttitle {
-            text-align: center;
-            font-size: 29px;
-            font-weight: bold;
-            color: #2685a3;
-            margin: 12px 0 15px
-        }
-
-        #report.red .reporttitle {
-            color: #b00000
-        }
-
-        .meta {
-            display: grid;
-            grid-template-columns: 1.6fr .6fr 1fr;
-            gap: 12px;
-            line-height: 1.6;
-            margin-bottom: 8px
-        }
-
-        .meta div {
-            font-size: 13px
-        }
-
-        .meta b {
-            font-weight: bold
-        }
-
-        .reportid {
-            margin: 12px 0;
-            font-size: 13px
-        }
-
-        .desc {
-            border: 1px solid #aaa;
-            padding: 10px;
-            margin-top: 12px;
-            font-size: 12px;
-            line-height: 1.45
-        }
-
-        .desc h3 {
-            text-align: center;
-            margin: 0 0 12px;
-            font-size: 14px
-        }
-
-        .desc p {
-            margin: 9px 0
-        }
-
-        .descfooter {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px 24px
-        }
-
-        .descfooter p {
-            margin: 9px 0
-        }
-
-        .foot {
-            font-size: 11px;
-            color: #777;
-            text-align: right;
-            margin-top: 10px
-        }
-
-        #report .textfield {
-            white-space: pre-wrap
-        }
-
-        @media(max-width:1000px) {
-            main {
-                grid-template-columns: 1fr
-            }
-
-            #report {
-                min-width: 600px
-            }
-        }
-
+        @media(max-width:1000px) { main { grid-template-columns: 1fr } #report { min-width: 600px } .rtoolbar { top: 58px } }
         @media print {
-            .app-navbar {
-                display: none !important
-            }
-
-            body {
-                background: white
-            }
-
-            header,
-            main>.panel:first-child,
-            .editor,
-            .actions {
-                display: none !important
-            }
-
-            main {
-                display: block;
-                margin: 0;
-                padding: 0
-            }
-
-            .panel {
-                border: 0;
-                box-shadow: none;
-                padding: 0
-            }
-
-            .reportwrap {
-                padding: 0;
-                background: white
-            }
-
-            #report {
-                min-width: 0;
-                width: 100%;
-                height: auto;
-                min-height: 0;
-                page-break-inside: avoid
-            }
+            .app-navbar, .rtoolbar { display: none !important }
+            body { background: white }
+            header, main>.panel:first-child, .editor, .actions { display: none !important }
+            main { display: block; margin: 0; padding: 0 }
+            .panel { border: 0; box-shadow: none; padding: 0 }
+            .reportwrap { padding: 0; background: white }
+            #report { min-width: 0; width: 100%; height: auto; min-height: 0; page-break-inside: avoid }
+            .rich, .inl { box-shadow: none !important }
+            .rich:empty::before, .inl:empty::before { content: none }
         }
     </style>
 </head>
@@ -473,7 +147,7 @@
                         </select></div>
                 </div>
                 <div id="results"></div>
-                <div class="status">Clique em um caso da lista para carregar os dados no formulário.</div>
+                <div class="status">Clique em um caso da lista para carregar os dados no report.</div>
                 <hr style="border:0;border-top:1px solid #e3e8ee;margin:18px 0">
                 <h2>2. Tipo de report</h2>
                 <label>Modelo</label><select id="model">
@@ -484,55 +158,110 @@
                 <div class="formgrid">
                     <div><label>BP / RK</label><input id="bp"></div>
                     <div><label>Célula</label><input id="cell" value="PV2 LUA"></div>
-                    <div><label>Supervisor</label><input id="sup"></div>
                     <div><label>Data</label><input id="date"></div>
                     <div><label>Duração</label><input id="duration" placeholder="00:00:00"></div>
                     <div><label>Hora</label><input id="hour"></div>
+                    <div><label>Retorno</label><input id="return" value="24 horas"></div>
                     <div class="wide"><label>ID da chamada</label><input id="callid"></div>
                     <div class="wide"><label>Nota NPS / KPI</label><input id="nps"></div>
                 </div>
-                <label>Descrição do desvio / resumo do atendimento</label><textarea id="summary" rows="6"
-                    placeholder="Resumo do atendimento..."></textarea>
-                <label>Oportunidade</label><textarea id="opportunity" rows="3"></textarea>
-                <label>Ação</label><textarea id="action" rows="2">Orientação e feedback operacional.</textarea>
-                <div class="formgrid">
-                    <div><label>Retorno</label><input id="return" value="24 horas"></div>
-                    <div><label>Responsável / supervisor</label><input id="responsible"></div>
-                </div>
+                <div class="status">Todos os textos do report podem ser clicados e editados diretamente ao lado, usando a barra de formatação.</div>
                 <div class="btnrow actions"><button class="primary" id="refresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar report</button><button
                         class="secondary" id="saveJpg"><i class="bi bi-image" aria-hidden="true"></i> Salvar como JPG</button><button class="secondary"
                         id="copy"><i class="bi bi-clipboard" aria-hidden="true"></i> Copiar texto</button></div>
             </section>
             <section class="panel">
-                <h2>Pré-visualização do report</h2>
+                <h2>Pré-visualização do report <small>(clique em qualquer texto para editar)</small></h2>
+
+                <div class="rtoolbar" id="rtoolbar" aria-label="Formatação de texto">
+                    <div class="tbgroup">
+                        <button data-cmd="bold" title="Negrito"><i class="bi bi-type-bold"></i></button>
+                        <button data-cmd="italic" title="Itálico"><i class="bi bi-type-italic"></i></button>
+                        <button data-cmd="underline" title="Sublinhado"><i class="bi bi-type-underline"></i></button>
+                        <button data-cmd="strikeThrough" title="Tachado"><i class="bi bi-type-strikethrough"></i></button>
+                    </div>
+                    <div class="tbgroup">
+                        <span class="tblabel">Cor</span>
+                        <button class="sw" data-fore="#000000" style="background:#000" title="Preto"></button>
+                        <button class="sw" data-fore="#b00000" style="background:#b00000" title="Vermelho"></button>
+                        <button class="sw" data-fore="#123b68" style="background:#123b68" title="Azul"></button>
+                        <button class="sw" data-fore="#1b7f3b" style="background:#1b7f3b" title="Verde"></button>
+                        <button class="sw" data-fore="#d97706" style="background:#d97706" title="Laranja"></button>
+                        <input type="color" id="foreCustom" value="#b00000" title="Cor personalizada">
+                    </div>
+                    <div class="tbgroup">
+                        <span class="tblabel">Fundo</span>
+                        <button class="sw" data-back="#fff200" style="background:#fff200" title="Amarelo"></button>
+                        <button class="sw" data-back="#c6f6d5" style="background:#c6f6d5" title="Verde claro"></button>
+                        <button class="sw" data-back="#bee3f8" style="background:#bee3f8" title="Azul claro"></button>
+                        <button class="sw" data-back="#fed7d7" style="background:#fed7d7" title="Rosa"></button>
+                        <button class="sw none" data-back="transparent" title="Sem fundo">✕</button>
+                        <input type="color" id="backCustom" value="#fff200" title="Cor de fundo personalizada">
+                    </div>
+                    <div class="tbgroup">
+                        <select id="fontSize" title="Tamanho da fonte">
+                            <option value="">Tamanho</option>
+                            <option value="2">Pequeno</option>
+                            <option value="3">Normal</option>
+                            <option value="4">Grande</option>
+                            <option value="5">Maior</option>
+                        </select>
+                    </div>
+                    <div class="tbgroup">
+                        <button data-cmd="insertUnorderedList" title="Lista com marcadores"><i class="bi bi-list-ul"></i></button>
+                        <button data-cmd="insertOrderedList" title="Lista numerada"><i class="bi bi-list-ol"></i></button>
+                        <button data-cmd="justifyLeft" title="Alinhar à esquerda"><i class="bi bi-text-left"></i></button>
+                        <button data-cmd="justifyCenter" title="Centralizar"><i class="bi bi-text-center"></i></button>
+                    </div>
+                    <div class="tbgroup">
+                        <button data-cmd="removeFormat" title="Limpar formatação"><i class="bi bi-eraser"></i></button>
+                        <button data-cmd="undo" title="Desfazer"><i class="bi bi-arrow-counterclockwise"></i></button>
+                        <button data-cmd="redo" title="Refazer"><i class="bi bi-arrow-clockwise"></i></button>
+                    </div>
+                    <span id="tbhint"></span>
+                </div>
+
                 <div class="reportwrap">
                     <div id="report" class="blue">
                         <div class="swoosh"></div>
                         <div class="world">✦</div>
                         <div class="plane">✈</div>
                         <div class="reportcontent">
-                            <div class="reporttitle" id="rtitle">Report de Desvio de Conhecimento</div>
+                            <div class="reporttitle inl" id="rtitle" contenteditable="true" data-ph="Título do report">Report de Desvio de Conhecimento</div>
                             <div class="meta">
-                                <div><b>Agente:</b> <span id="ragent">—</span></div>
-                                <div><b>RK:</b> <span id="rbp">—</span></div>
-                                <div><b>Célula:</b> <span id="rcell">PV2 LUA</span></div>
-                                <div class="wide"><b>Supervisor:</b> <span id="rsup">—</span></div>
-                                <div class="wide"><b>Data:</b> <span id="rdate">—</span> | <b>Duração:</b> <span
-                                        id="rduration">—</span> | <b>Hora:</b> <span id="rhour">—</span></div>
-                            </div>
-                            <div class="reportid"><b>ID:</b> <span id="rcallid">—</span> | <b>NOTA NPS:</b> <span
-                                    id="rnps">—</span></div>
-                            <div class="desc">
-                                <h3>Descrição do desvio:</h3>
-                                <p><b>Resumo do atendimento:</b> <span class="textfield" id="rsummary">—</span></p>
-                                <p><b>Oportunidade:</b> <span class="textfield" id="ropp">—</span></p>
-                                <div class="descfooter">
-                                    <p><b>Ação:</b> <span class="textfield" id="raction">—</span></p>
-                                    <p><b>Retorno:</b> <span id="rreturn">24 horas</span></p>
-                                    <p><b>Responsável / supervisor:</b> <span id="rresponsible">—</span></p>
+                                <div><b class="inl" contenteditable="true">Agente:</b> <span class="inl" id="ragent" contenteditable="true" data-ph="—">—</span></div>
+                                <div><b class="inl" contenteditable="true">RK:</b> <span class="inl" id="rbp" contenteditable="true" data-ph="—">—</span></div>
+                                <div><b class="inl" contenteditable="true">Célula:</b> <span class="inl" id="rcell" contenteditable="true" data-ph="—">PV2 LUA</span></div>
+                                <div class="wide"><b class="inl" contenteditable="true">Supervisor:</b> <span class="inl" id="rsup" contenteditable="true" data-ph="—" spellcheck="false"></span></div>
+                                <div class="wide">
+                                    <b class="inl" contenteditable="true">Data:</b> <span class="inl" id="rdate" contenteditable="true" data-ph="—">—</span> |
+                                    <b class="inl" contenteditable="true">Duração:</b> <span class="inl" id="rduration" contenteditable="true" data-ph="—">—</span> |
+                                    <b class="inl" contenteditable="true">Hora:</b> <span class="inl" id="rhour" contenteditable="true" data-ph="—">—</span>
                                 </div>
                             </div>
-                            <div class="foot">Qualidade · Uso interno</div>
+                            <div class="reportid">
+                                <b class="inl" contenteditable="true">ID:</b> <span class="inl" id="rcallid" contenteditable="true" data-ph="—">—</span> |
+                                <b class="inl" contenteditable="true">NOTA NPS:</b> <span class="inl" id="rnps" contenteditable="true" data-ph="—">—</span>
+                            </div>
+                            <div class="desc">
+                                <h3 class="rich" id="rdesctitle" contenteditable="true" data-ph="Descrição do desvio:">Descrição do desvio:</h3>
+                                <div class="field">
+                                    <div class="field-label inl" id="lsummary" contenteditable="true">Resumo do atendimento:</div>
+                                    <div class="rich" id="rsummary" contenteditable="true" data-ph="Clique aqui para escrever o resumo do atendimento…"></div>
+                                </div>
+                                <div class="field">
+                                    <div class="field-label inl" id="lopp" contenteditable="true">Oportunidade:</div>
+                                    <div class="rich" id="ropp" contenteditable="true" data-ph="Clique aqui para escrever a oportunidade…"></div>
+                                </div>
+                                <div class="field">
+                                    <div class="field-label inl" id="laction" contenteditable="true">Ação:</div>
+                                    <div class="rich" id="raction" contenteditable="true" data-ph="Clique aqui para escrever a ação…"></div>
+                                </div>
+                                <div class="descfooter">
+                                    <p><b class="inl" id="lreturn" contenteditable="true">Retorno:</b> <span class="inl" id="rreturn" contenteditable="true" data-ph="—">24 horas</span></p>
+                                </div>
+                            </div>
+                            <div class="foot inl" id="rfoot" contenteditable="true">Qualidade · Uso interno</div>
                         </div>
                     </div>
                 </div>
@@ -691,6 +420,22 @@
             document.querySelectorAll('.case[data-index]').forEach(el => el.onclick = () => selectCase(Number(el.dataset.index), el));
         }
 
+        /* Preenche um campo editável do report; **texto** vira negrito */
+        function setRich(id, value) {
+            const target = $(id);
+            target.replaceChildren();
+            (value || '').split(/(\*\*[^*]+\*\*)/g).forEach(part => {
+                if (!part) return;
+                if (part.startsWith('**') && part.endsWith('**')) {
+                    const strong = document.createElement('strong');
+                    strong.textContent = part.slice(2, -2);
+                    target.append(strong);
+                } else {
+                    target.append(document.createTextNode(part));
+                }
+            });
+        }
+
         function selectCase(i, el) {
             selected = rows[i];
             document.querySelectorAll('.case').forEach(x => x.classList.remove('active'));
@@ -701,7 +446,7 @@
 
             $('agent').value = pick(r, ['NOME DO OPERADOR:', 'OPERADOR']);
             $('bp').value = pick(r, ['RK:', 'BP:', 'BP']);
-            $('sup').value = pick(r, ['SUPERVISÃO DO OPERADOR:', 'SUPERVISOR']);
+            $('rsup').textContent = pick(r, ['SUPERVISÃO DO OPERADOR:', 'SUPERVISOR']);
 
             const dtInfo = parseDateTime(pick(r, ['DATA DO CONTATO:', 'DIA']));
             $('date').value = dtInfo.date;
@@ -734,111 +479,206 @@
                 const desvio = pick(r, ['CASO SIM, QUAL DESVIO:', 'SUB MOTIVO DO PILAR (TIPIFICAÇÃO)', 'SUB MOTIVO PARA PILAR DE IMPACTO 1:', 'AVALIAÇÃO: SUB MOTIVO PARA PILAR DE IMPACTO 1:']);
 
                 const linhas = [];
+                if (comentario) {
+                    linhas.push(`**COMENTÁRIO DO CLIENTE:** ${comentario}`);
+                }
                 if (canal || motivo) {
                     linhas.push(`${canal ? `Canal: ${canal}. ` : ''}Motivo: ${motivo || 'Não informado'}${abertura ? ` — ${abertura}` : ''}.`);
                 }
                 if (resumoAvaliacao) {
                     linhas.push(resumoAvaliacao);
                 }
-                if (comentario) {
-                    linhas.push(`**COMENTÁRIO DO CLIENTE:** ${comentario}`);
-                }
                 if (desvio) {
                     linhas.push(`Tipificação / Desvio: ${desvio}`);
                 }
-                $('summary').value = linhas.join('\n\n') || 'Não informado';
+                setRich('rsummary', linhas.join('\n\n') || 'Não informado');
 
-                $('opportunity').value =
+                setRich('ropp',
                     pick(r, ['AVALIAÇÃO (NPS, FCR E ADERÊNCIA) - OPORTUNIDADES NO PROCESSO SOLICITADO?']) ||
                     pick(r, ['SUB MOTIVO DO PILAR (TIPIFICAÇÃO)', 'SUB MOTIVO PARA PILAR DE IMPACTO 2:', 'AVALIAÇÃO: SUB MOTIVO PARA PILAR DE IMPACTO 2:']) ||
-                    'Revisar a condução do atendimento e seguir corretamente o procedimento aplicável.';
+                    'Revisar a condução do atendimento e seguir corretamente o procedimento aplicável.');
             } else {
                 const comentario =
                     pick(r, ['CLIENTE: COMENTÁRIO NPS', 'CLIENTE: COMENTÁRIO ADICIONAL']) ||
                     'Não informado';
 
-                $('summary').value =
+                setRich('rsummary',
+                    `**COMENTÁRIO DO CLIENTE:** ${comentario}\n\n` +
                     `O cliente entrou em contato pelo canal ${pick(r, ['CANAL DE CONTATO', 'CANAL'])}. ` +
                     `Motivo: ${pick(r, ['MOTIVO DO CONTATO (ASSUNTO)'])} — ${pick(r, ['DETALHE DO MOTIVO'])}.\n\n` +
-                    `**COMENTÁRIO DO CLIENTE:** ${comentario}\n\n` +
                     `Registro LEA: ${pick(r, ['LEA: MOTIVO DO CONTATO'])}\n` +
                     `Resolução LEA: ${pick(r, ['LEA: RESOLUÇÃO'])}\n` +
-                    `Ação do operador: ${pick(r, ['LEA: AÇÃO DO OPERADOR'])}`;
+                    `Ação do operador: ${pick(r, ['LEA: AÇÃO DO OPERADOR'])}`);
 
-                $('opportunity').value =
+                setRich('ropp',
                     pick(r, ['OBSERVAÇÃO DO ANALISTA', 'CAUSA PRINCIPAL DO NPS']) ||
-                    'Revisar a condução do atendimento e seguir corretamente o procedimento aplicável.';
+                    'Revisar a condução do atendimento e seguir corretamente o procedimento aplicável.');
             }
 
-            $('action').value = 'Feedback individual';
-            $('responsible').value =
-                pick(r, ['RESPONSÁVEL PELA AÇÃO', 'SUPERVISÃO DO OPERADOR:', 'SUPERVISOR']);
-
-            update();
+            setRich('raction', 'Feedback individual');
+            update(true);
         }
 
-        function renderSummary(value) {
-            const target = $('rsummary');
-            target.replaceChildren();
-            const parts = value.split(/(\*\*[^*]+\*\*)/g);
-            parts.forEach(part => {
-                if (part.startsWith('**') && part.endsWith('**')) {
-                    const strong = document.createElement('strong');
-                    strong.textContent = part.slice(2, -2);
-                    target.append(strong);
-                } else {
-                    target.append(document.createTextNode(part));
-                }
+        /* Sincroniza modelo e campos do formulário para o report */
+        function update(syncAll = true) {
+            const red = $('model').value === 'red';
+            $('report').className = red ? 'red' : 'blue';
+            if (syncAll) {
+                $('rtitle').textContent = red ? 'Report de Desvio Inadmissível' : 'Report de Desvio de Conhecimento';
+                const fields = { agent: 'ragent', bp: 'rbp', cell: 'rcell', date: 'rdate', duration: 'rduration', hour: 'rhour', callid: 'rcallid', nps: 'rnps', return: 'rreturn' };
+                Object.entries(fields).forEach(([a, b]) => $(b).textContent = $(a).value || '—');
+            }
+        }
+
+        function syncInputField(inputId, targetId) {
+            $(inputId).addEventListener('input', () => {
+                $(targetId).textContent = $(inputId).value || '—';
             });
         }
 
-        function update() {
+        $('refresh').onclick = () => update(true);
+        $('model').onchange = () => {
             const red = $('model').value === 'red';
             $('report').className = red ? 'red' : 'blue';
             $('rtitle').textContent = red ? 'Report de Desvio Inadmissível' : 'Report de Desvio de Conhecimento';
-            const fields = { agent: 'ragent', bp: 'rbp', cell: 'rcell', sup: 'rsup', date: 'rdate', duration: 'rduration', hour: 'rhour', callid: 'rcallid', nps: 'rnps', summary: 'rsummary', opportunity: 'ropp', action: 'raction', return: 'rreturn', responsible: 'rresponsible' };
-            Object.entries(fields).filter(([a]) => a !== 'summary').forEach(([a, b]) => $(b).textContent = $(a).value || '—');
-            renderSummary($('summary').value || '—');
-            updateResponsible();
+        };
+        [
+            ['agent', 'ragent'],
+            ['bp', 'rbp'],
+            ['cell', 'rcell'],
+            ['date', 'rdate'],
+            ['duration', 'rduration'],
+            ['hour', 'rhour'],
+            ['callid', 'rcallid'],
+            ['nps', 'rnps'],
+            ['return', 'rreturn']
+        ].forEach(([a, b]) => syncInputField(a, b));
+
+        /* Barra de formatação */
+        let savedRange = null;
+
+        function isInEditable(node) {
+            const el = node && (node.nodeType === 1 ? node : node.parentElement);
+            return el && el.closest('#report .rich, #report .inl');
         }
 
-        $('refresh').onclick = update;
-        $('model').onchange = update;
-
-        function updateResponsible() {
-            $('rsup').textContent = $('responsible').value || $('sup').value || '—';
-            $('rresponsible').textContent = $('responsible').value || '—';
+        function saveSel() {
+            const sel = window.getSelection();
+            if (sel.rangeCount && isInEditable(sel.anchorNode)) {
+                savedRange = sel.getRangeAt(0).cloneRange();
+            }
         }
 
-        $('responsible').addEventListener('input', updateResponsible);
-        $('responsible').addEventListener('change', updateResponsible);
+        function restoreSel() {
+            const sel = window.getSelection();
+            if (savedRange && isInEditable(savedRange.startContainer)) {
+                sel.removeAllRanges();
+                sel.addRange(savedRange);
+                return true;
+            }
+            return isInEditable(sel.anchorNode);
+        }
+
+        document.addEventListener('selectionchange', saveSel);
+
+        function applyCmd(cmd, val = null) {
+            if (!restoreSel()) {
+                $('tbhint').textContent = 'Clique dentro do texto do report primeiro';
+                return;
+            }
+            $('tbhint').textContent = '';
+            document.execCommand('styleWithCSS', false, true);
+            document.execCommand(cmd, false, val);
+            saveSel();
+        }
+
+        document.querySelectorAll('#rtoolbar button[data-cmd]').forEach(btn => {
+            btn.onmousedown = e => {
+                e.preventDefault();
+                applyCmd(btn.dataset.cmd);
+            };
+        });
+
+        document.querySelectorAll('#rtoolbar button[data-fore]').forEach(btn => {
+            btn.onmousedown = e => {
+                e.preventDefault();
+                applyCmd('foreColor', btn.dataset.fore);
+            };
+        });
+
+        $('foreCustom').oninput = e => applyCmd('foreColor', e.target.value);
+
+        document.querySelectorAll('#rtoolbar button[data-back]').forEach(btn => {
+            btn.onmousedown = e => {
+                e.preventDefault();
+                applyCmd('hiliteColor', btn.dataset.back);
+            };
+        });
+
+        $('backCustom').oninput = e => applyCmd('hiliteColor', e.target.value);
+
+        $('fontSize').onchange = e => {
+            if (e.target.value) applyCmd('fontSize', e.target.value);
+            e.target.selectedIndex = 0;
+        };
+
+        document.querySelectorAll('#report .rich, #report .inl').forEach(el => {
+            el.addEventListener('paste', e => {
+                e.preventDefault();
+                const html = e.clipboardData.getData('text/html');
+                const text = e.clipboardData.getData('text/plain');
+                if (el.classList.contains('inl')) {
+                    document.execCommand('insertText', false, text.replace(/[\r\n]+/g, ' '));
+                    return;
+                }
+                document.execCommand('styleWithCSS', false, true);
+                if (html) {
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = html;
+                    tmp.querySelectorAll('*').forEach(n => {
+                        [...n.attributes].forEach(a => {
+                            if (!['style', 'class'].includes(a.name)) n.removeAttribute(a.name);
+                        });
+                    });
+                    document.execCommand('insertHTML', false, tmp.innerHTML);
+                } else {
+                    document.execCommand('insertText', false, text);
+                }
+            });
+        });
 
         $('saveJpg').onclick = async () => {
-            update();
+            update(false);
+            const el = $('report');
+            el.classList.add('exporting');
             try {
-                const canvas = await html2canvas($('report'), { backgroundColor: '#ffffff', scale: 2 });
+                const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
                 const link = document.createElement('a');
-                const agent = $('agent').value.trim().replace(/[\\/:*?"<>|]/g, '_') || 'agente';
-                link.download = `${agent}_${todayIso()}.jpg`;
-                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                const ag = ($('ragent').textContent || $('agent').value || 'agente').trim().replace(/[^\w\-]+/g, '_');
+                link.download = `report_${ag}_${todayIso()}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.92);
                 link.click();
-            } catch (err) {
-                alert('Não foi possível gerar o JPG: ' + err.message);
+            } finally {
+                el.classList.remove('exporting');
             }
         };
 
-        $('copy').onclick = async () => {
-            update();
-            const t = `${$('rtitle').textContent}\nAgente: ${$('agent').value} | RK: ${$('bp').value} | Célula: ${$('cell').value}\nSupervisor: ${$('sup').value}\nData: ${$('date').value} | Duração: ${$('duration').value} | Hora: ${$('hour').value}\nID: ${$('callid').value} | NPS: ${$('nps').value}\n\nResumo: ${$('summary').value}\n\nOportunidade: ${$('opportunity').value}\n\nAção: ${$('action').value} | Retorno: ${$('return').value}\nResponsável / supervisor: ${$('responsible').value}`;
-            try {
-                await navigator.clipboard.writeText(t);
-                alert('Texto do report copiado.');
-            } catch (e) {
-                alert(t);
-            }
+        $('copy').onclick = () => {
+            const t = [
+                $('rtitle').textContent.trim(),
+                `Agente: ${$('ragent').textContent.trim() || '—'} | RK: ${$('rbp').textContent.trim() || '—'} | Célula: ${$('rcell').textContent.trim() || '—'}`,
+                `Supervisor: ${$('rsup').textContent.trim() || '—'}`,
+                `Data: ${$('rdate').textContent.trim() || '—'} | Duração: ${$('rduration').textContent.trim() || '—'} | Hora: ${$('rhour').textContent.trim() || '—'}`,
+                `ID: ${$('rcallid').textContent.trim() || '—'} | NOTA NPS: ${$('rnps').textContent.trim() || '—'}`,
+                '',
+                $('rdesctitle').innerText.trim(),
+                `${$('lsummary').textContent.trim()} ${$('rsummary').innerText.trim()}`,
+                `${$('lopp').textContent.trim()} ${$('ropp').innerText.trim()}`,
+                `${$('laction').textContent.trim()} ${$('raction').innerText.trim()}`,
+                `${$('lreturn').textContent.trim()} ${$('rreturn').textContent.trim()}`
+            ].join('\n');
+            navigator.clipboard.writeText(t);
         };
-
-        ['agent', 'bp', 'cell', 'sup', 'date', 'duration', 'hour', 'callid', 'nps', 'summary', 'opportunity', 'action', 'return'].forEach(id => $(id).addEventListener('input', update));
     </script>
 </body>
 

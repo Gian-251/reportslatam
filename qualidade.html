@@ -88,6 +88,7 @@
         .name-input { min-width: 190px; text-align: left }
         .delete { white-space: nowrap }
         .calc { background: #f6f8fb; font-weight: 600; white-space: nowrap }
+        .row-hidden td:not(:has(button)) { opacity: .5 }
         .pos { color: #178a3f }
         .neg { color: #c4122e }
 
@@ -191,7 +192,8 @@
             qa:  { label: 'QA (%)', higherIsBetter: true }
         };
         const WEEKS = ['w1', 'w2', 'w3', 'w4'];
-        const COLORS = ['#00205b', '#e31837', '#20b65a', '#ffcc00', '#6c757d'];
+        // 1ª a 4ª semana: tons de azul LATAM (do mais claro ao #00205b); índice 4 = resultado mensal (vermelho LATAM)
+        const COLORS = ['#9db4de', '#6485c4', '#2f58a8', '#00205b', '#e31837'];
 
         // Rótulos de valores dentro dos gráficos
         // Plugin próprio (sem dependência externa): desenha o valor de cada barra/ponto.
@@ -297,7 +299,7 @@
 
         function normalizeSup(list) {
             return list.map(s => {
-                const o = { bp: s.bp ?? '', name: s.name ?? '', sag: s.sag ?? '', local: s.local ?? '' };
+                const o = { bp: s.bp ?? '', name: s.name ?? '', sag: s.sag ?? '', local: s.local ?? '', chartVisible: s.chartVisible !== false };
                 Object.keys(IND).forEach(k => { o[k] = { ...emptyInd(), ...(s[k] || {}) }; });
                 return o;
             });
@@ -405,11 +407,26 @@
             return `<td class="calc" data-calc="avg">${fmt(c.avg)}</td><td class="calc ${c.cls}" data-calc="delta">${c.delta > 0 ? '+' : ''}${fmt(c.delta)}</td>`;
         }
 
+        function supToggleBtn(s, i) {
+            const vis = s.chartVisible !== false;
+            return `<button class="btn btn-sm ${vis ? 'btn-outline-primary' : 'btn-outline-secondary'}" type="button" onclick="toggleSupervisor(${i})" title="${vis ? 'Ocultar dos gráficos' : 'Mostrar nos gráficos'}" aria-pressed="${vis}"><i class="bi ${vis ? 'bi-eye' : 'bi-eye-slash'}" aria-hidden="true"></i> ${vis ? 'Ocultar' : 'Mostrar'}</button>`;
+        }
+
+        // Vale para as quatro tabelas/gráficos (NPS, FCR, TMO e QA)
+        function toggleSupervisor(index) {
+            supervisors[index].chartVisible = supervisors[index].chartVisible === false;
+            saveData();
+            renderSup();
+            updateAllSupCharts();
+            showToast(supervisors[index].chartVisible ? 'Supervisor exibido nos gráficos' : 'Supervisor oculto dos gráficos');
+        }
+
         function renderSupTable(k) {
             document.getElementById('supTable_' + k).innerHTML = `
-                <thead><tr><th>BP-SUPER</th><th>Nome supervisor</th><th>SAG</th><th>Local</th><th>1ª semana</th><th>2ª semana</th><th>3ª semana</th><th>4ª semana</th><th>${IND[k].label} mensal</th><th>Média semanal</th><th>Δ Mês − Média</th><th>Ação</th></tr></thead>
-                <tbody>${supervisors.map((s, i) => `<tr data-row="${i}">
+                <thead><tr><th>BP-SUPER</th><th>Nome supervisor</th><th>SAG</th><th>Local</th><th>No gráfico</th><th>1ª semana</th><th>2ª semana</th><th>3ª semana</th><th>4ª semana</th><th>${IND[k].label} mensal</th><th>Média semanal</th><th>Δ Mês − Média</th><th>Ação</th></tr></thead>
+                <tbody>${supervisors.map((s, i) => `<tr data-row="${i}" class="${s.chartVisible === false ? 'row-hidden' : ''}">
                     ${['bp', 'name', 'sag', 'local'].map(f => `<td>${cellInput(s[f], f, i, 'supervisor', f === 'name' ? 'name-input' : '')}</td>`).join('')}
+                    <td>${supToggleBtn(s, i)}</td>
                     ${[...WEEKS, 'month'].map(f => `<td>${cellInput(s[k][f], f, i, 'supervisor', '', k)}</td>`).join('')}
                     ${calcCells(s, k)}
                     <td><button class="btn btn-sm btn-outline-danger delete" type="button" onclick="removeSupervisor(${i})">Excluir</button></td>
@@ -537,12 +554,13 @@
             if (!canvas) return;
             if (supCharts[k]) supCharts[k].destroy();
 
-            const labels = supervisors.map(s => s.name);
+            const shown = supervisors.filter(s => s.chartVisible !== false);
+            const labels = shown.map(s => s.name);
             const datasets = [
                 ...WEEKS.map((w, i) => ({
                     type: 'bar',
                     label: `${i + 1}ª semana`,
-                    data: supervisors.map(s => Number(s[k][w]) || 0),
+                    data: shown.map(s => Number(s[k][w]) || 0),
                     backgroundColor: COLORS[i],
                     borderRadius: 4,
                     vl: { rotate: true, size: 12 }
@@ -550,7 +568,7 @@
                 {
                     type: 'line',
                     label: `${IND[k].label} mensal`,
-                    data: supervisors.map(s => Number(s[k].month) || 0),
+                    data: shown.map(s => Number(s[k].month) || 0),
                     borderColor: COLORS[4],
                     backgroundColor: COLORS[4],
                     borderWidth: 2,
@@ -563,7 +581,7 @@
             ];
 
             // Largura proporcional ao número de supervisores (rolagem lateral se necessário)
-            canvas.parentElement.style.minWidth = Math.max(700, supervisors.length * 170) + 'px';
+            canvas.parentElement.style.minWidth = Math.max(700, shown.length * 170) + 'px';
 
             supCharts[k] = new Chart(canvas.getContext('2d'), {
                 plugins: [valueLabels],

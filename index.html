@@ -8,7 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        :root { --navy: #123b68; --blue: #2788a5; --red: #b00000; --bg: #f3f6fa; --ink: #182330; --line: #d8e0e8 }
+        :root { --navy: #123b68; --blue: #2788a5; --red: #b00000; --xmas-green: #146b3a; --xmas-gold: #d4a017; --xmas-crimson: #9e1b24; --bg: #f3f6fa; --ink: #182330; --line: #d8e0e8 }
         * { box-sizing: border-box }
         .app-content { min-width: 0; flex: 1 }
         .app-navbar { background: #0b2850; border-bottom: 3px solid #e31837; box-shadow: 0 3px 12px #102b4520; position: sticky; top: 0; z-index: 1020 }
@@ -61,14 +61,69 @@
         #report { width: 100%; min-width: 650px; min-height: 540px; background: white; border: 1px solid #9a9a9a; position: relative; padding: 26px 36px 24px 115px; overflow: hidden }
         #report.blue { border: 1px solid #888 }
         #report.red { border: 1px solid #bd7777 }
+        #report.xmas {
+            border: 2px solid #d4a017;
+            background:
+                radial-gradient(circle at 92% 10%, rgba(212, 160, 23, .13) 0, rgba(212, 160, 23, 0) 26%),
+                radial-gradient(circle at 82% 88%, rgba(20, 107, 58, .08) 0, rgba(20, 107, 58, 0) 32%),
+                linear-gradient(180deg, #fffdf7 0%, #ffffff 48%)
+        }
         .swoosh { position: absolute; left: 0; top: 0; bottom: 0; width: 85px; background: #426c9e; border-radius: 0 100px 100px 0; z-index: 0 }
         #report.red .swoosh { background: #990000 }
-        .world { position: absolute; top: 10px; left: 8px; color: white; font-size: 23px; opacity: .9 }
+        #report.xmas .swoosh {
+            background: linear-gradient(180deg, #146b3a 0%, #0e522c 65%, #8d1921 100%);
+            border-right: 4px solid #d4a017;
+            box-shadow: 2px 0 10px rgba(212, 160, 23, .22)
+        }
+        .world { position: absolute; top: 10px; left: 8px; color: white; font-size: 23px; opacity: .95 }
+        #report.xmas .world { color: #ffe07d; text-shadow: 0 0 8px rgba(255, 224, 125, .45) }
+        .xmas-sparkles { display: none; position: absolute; top: 14px; right: 24px; gap: 8px; font-size: 15px; color: #d4a017; pointer-events: none; z-index: 2 }
+        #report.xmas .xmas-sparkles { display: flex }
         .plane { position: absolute; right: 15px; bottom: 25px; color: #426c9e; font-size: 48px; transform: rotate(-30deg); pointer-events: none }
         #report.red .plane { color: #990000 }
+        #report.xmas .plane { color: #146b3a }
+        .xmas-banner {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            color: #146b3a;
+            background: linear-gradient(90deg, #fff6d6 0%, #ffe9a8 50%, #fff6d6 100%);
+            border: 1px solid #d4a017;
+            border-radius: 999px;
+            padding: 4px 14px;
+            width: fit-content;
+            margin: 0 auto 8px;
+            box-shadow: 0 1px 4px rgba(212, 160, 23, .2)
+        }
+        #report.xmas .xmas-banner { display: flex }
+        .xmas-banner .dot-red { color: #9e1b24; font-size: 12px }
         .reportcontent { position: relative; z-index: 1 }
-        .reporttitle { text-align: center; font-size: 29px; font-weight: bold; color: #2685a3; margin: 12px 0 15px }
+        .reporttitle { text-align: center; font-size: 29px; font-weight: bold; color: #2685a3; margin: 10px 0 15px }
         #report.red .reporttitle { color: #b00000 }
+        #report.xmas .reporttitle { color: #146b3a; text-shadow: 0 1px 0 #fff8df }
+        #report.xmas .desc {
+            border: 1px solid #d4a017;
+            border-left: 4px solid #146b3a;
+            background: rgba(255, 255, 255, .92);
+            border-radius: 6px;
+            padding: 12px 14px
+        }
+        #report.xmas .desc h3 {
+            color: #9e1b24;
+            border-bottom: 1px dashed #e2c265;
+            padding-bottom: 7px;
+            margin-bottom: 12px
+        }
+        #report.xmas .meta, #report.xmas .reportid {
+            background: rgba(255, 248, 224, .55);
+            border-radius: 6px;
+            padding: 6px 10px
+        }
         .meta { display: grid; grid-template-columns: 1.6fr .6fr 1fr; gap: 12px; line-height: 1.6; margin-bottom: 8px }
         .meta div { font-size: 13px }
         .meta .wide { grid-column: 1/-1 }
@@ -77,9 +132,11 @@
         .desc h3 { text-align: center; margin: 0 0 12px; font-size: 14px; font-weight: bold }
         .desc .field { margin: 9px 0 }
         .desc .field-label { font-weight: bold; display: inline-block; margin-bottom: 2px }
-        .descfooter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin-top: 9px }
+        .descfooter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #eceff3 }
+        #report.xmas .descfooter { border-top-color: #eed68b }
         .descfooter p { margin: 0 }
         .foot { font-size: 11px; color: #777; text-align: right; margin-top: 10px }
+        #report.xmas .foot { color: #146b3a; font-weight: bold }
 
         /* Campos editáveis direto no report */
         .rich { white-space: pre-wrap; min-height: 1.5em; padding: 2px 4px; margin: 1px -4px; border-radius: 4px; outline: 0 }
@@ -127,7 +184,7 @@
     <div class="app-content">
         <header>
             <h1>Gerador de Reports de Qualidade</h1>
-            <p>LATAM · Konecta · Reports de desvio a partir da Base avaliações 26</p>
+            <p>LATAM · Konecta · Reports de desvio e destaque a partir da Base avaliações 26</p>
         </header>
         <main>
             <section class="panel">
@@ -153,17 +210,18 @@
                 <label>Modelo</label><select id="model">
                     <option value="blue">Report de Desvio de Conhecimento (azul)</option>
                     <option value="red">Report de Desvio Inadmissível (vermelho)</option>
+                    <option value="xmas" selected>Especial de Natal · Destaque Promotor (verde &amp; ouro)</option>
                 </select>
-                <label>Agente (editável)</label><input id="agent">
+                <label>Agente (editável)</label><input id="agent" value="Camila Ferreira">
                 <div class="formgrid">
-                    <div><label>BP / RK</label><input id="bp"></div>
+                    <div><label>BP / RK</label><input id="bp" value="RK-482910"></div>
                     <div><label>Célula</label><input id="cell" value="PV2 LUA"></div>
-                    <div><label>Data</label><input id="date"></div>
-                    <div><label>Duração</label><input id="duration" placeholder="00:00:00"></div>
-                    <div><label>Hora</label><input id="hour"></div>
-                    <div><label>Retorno</label><input id="return" value="24 horas"></div>
-                    <div class="wide"><label>ID da chamada</label><input id="callid"></div>
-                    <div class="wide"><label>Nota NPS / KPI</label><input id="nps"></div>
+                    <div><label>Data</label><input id="date" value="01/12/2026"></div>
+                    <div><label>Duração</label><input id="duration" placeholder="00:00:00" value="00:05:48"></div>
+                    <div><label>Hora</label><input id="hour" value="14:18:32"></div>
+                    <div><label>Retorno</label><input id="return" value="Elogio / Reconhecimento de Natal"></div>
+                    <div class="wide"><label>ID da chamada</label><input id="callid" value="20261201-NATAL-908412"></div>
+                    <div class="wide"><label>Nota NPS / KPI</label><input id="nps" value="10 · PROMOTOR"></div>
                 </div>
                 <div class="status">Todos os textos do report podem ser clicados e editados diretamente ao lado, usando a barra de formatação.</div>
                 <div class="btnrow actions"><button class="primary" id="refresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar report</button><button
@@ -222,46 +280,48 @@
                 </div>
 
                 <div class="reportwrap">
-                    <div id="report" class="blue">
+                    <div id="report" class="xmas">
                         <div class="swoosh"></div>
                         <div class="world">✦</div>
+                        <div class="xmas-sparkles"><span>✦</span><span>❄</span><span>✦</span></div>
                         <div class="plane">✈</div>
                         <div class="reportcontent">
-                            <div class="reporttitle inl" id="rtitle" contenteditable="true" data-ph="Título do report">Report de Desvio de Conhecimento</div>
+                            <div class="xmas-banner"><span>✦</span> Especial de Natal · Cliente Promotor <span class="dot-red">♥</span> <span>✦</span></div>
+                            <div class="reporttitle inl" id="rtitle" contenteditable="true" data-ph="Título do report">Destaque Promotor de Natal</div>
                             <div class="meta">
-                                <div><b class="inl" contenteditable="true">Agente:</b> <span class="inl" id="ragent" contenteditable="true" data-ph="—">—</span></div>
-                                <div><b class="inl" contenteditable="true">RK:</b> <span class="inl" id="rbp" contenteditable="true" data-ph="—">—</span></div>
+                                <div><b class="inl" contenteditable="true">Agente:</b> <span class="inl" id="ragent" contenteditable="true" data-ph="—">Camila Ferreira</span></div>
+                                <div><b class="inl" contenteditable="true">RK:</b> <span class="inl" id="rbp" contenteditable="true" data-ph="—">RK-482910</span></div>
                                 <div><b class="inl" contenteditable="true">Célula:</b> <span class="inl" id="rcell" contenteditable="true" data-ph="—">PV2 LUA</span></div>
-                                <div class="wide"><b class="inl" contenteditable="true">Supervisor:</b> <span class="inl" id="rsup" contenteditable="true" data-ph="—" spellcheck="false"></span></div>
+                                <div class="wide"><b class="inl" contenteditable="true">Supervisor:</b> <span class="inl" id="rsup" contenteditable="true" data-ph="—" spellcheck="false">Rafael Mendes</span></div>
                                 <div class="wide">
-                                    <b class="inl" contenteditable="true">Data:</b> <span class="inl" id="rdate" contenteditable="true" data-ph="—">—</span> |
-                                    <b class="inl" contenteditable="true">Duração:</b> <span class="inl" id="rduration" contenteditable="true" data-ph="—">—</span> |
-                                    <b class="inl" contenteditable="true">Hora:</b> <span class="inl" id="rhour" contenteditable="true" data-ph="—">—</span>
+                                    <b class="inl" contenteditable="true">Data:</b> <span class="inl" id="rdate" contenteditable="true" data-ph="—">01/12/2026</span> |
+                                    <b class="inl" contenteditable="true">Duração:</b> <span class="inl" id="rduration" contenteditable="true" data-ph="—">00:05:48</span> |
+                                    <b class="inl" contenteditable="true">Hora:</b> <span class="inl" id="rhour" contenteditable="true" data-ph="—">14:18:32</span>
                                 </div>
                             </div>
                             <div class="reportid">
-                                <b class="inl" contenteditable="true">ID:</b> <span class="inl" id="rcallid" contenteditable="true" data-ph="—">—</span> |
-                                <b class="inl" contenteditable="true">NOTA NPS:</b> <span class="inl" id="rnps" contenteditable="true" data-ph="—">—</span>
+                                <b class="inl" contenteditable="true">ID:</b> <span class="inl" id="rcallid" contenteditable="true" data-ph="—">20261201-NATAL-908412</span> |
+                                <b class="inl" contenteditable="true">NOTA NPS:</b> <span class="inl" id="rnps" contenteditable="true" data-ph="—">10 · PROMOTOR</span>
                             </div>
                             <div class="desc">
-                                <h3 class="rich" id="rdesctitle" contenteditable="true" data-ph="Descrição do desvio:">Descrição do desvio:</h3>
+                                <h3 class="rich" id="rdesctitle" contenteditable="true" data-ph="Descrição do atendimento:">Descrição do atendimento Promotor · Especial de Natal:</h3>
                                 <div class="field">
                                     <div class="field-label inl" id="lsummary" contenteditable="true">Resumo do atendimento:</div>
                                     <div class="rich" id="rsummary" contenteditable="true" data-ph="Clique aqui para escrever o resumo do atendimento…"></div>
                                 </div>
                                 <div class="field">
-                                    <div class="field-label inl" id="lopp" contenteditable="true">Oportunidade:</div>
+                                    <div class="field-label inl" id="lopp" contenteditable="true">Boas práticas / Destaque de Natal:</div>
                                     <div class="rich" id="ropp" contenteditable="true" data-ph="Clique aqui para escrever a oportunidade…"></div>
                                 </div>
                                 <div class="field">
-                                    <div class="field-label inl" id="laction" contenteditable="true">Ação:</div>
+                                    <div class="field-label inl" id="laction" contenteditable="true">Ação e reconhecimento:</div>
                                     <div class="rich" id="raction" contenteditable="true" data-ph="Clique aqui para escrever a ação…"></div>
                                 </div>
                                 <div class="descfooter">
-                                    <p><b class="inl" id="lreturn" contenteditable="true">Retorno:</b> <span class="inl" id="rreturn" contenteditable="true" data-ph="—">24 horas</span></p>
+                                    <p><b class="inl" id="lreturn" contenteditable="true">Retorno:</b> <span class="inl" id="rreturn" contenteditable="true" data-ph="—">Elogio / Reconhecimento de Natal</span></p>
                                 </div>
                             </div>
-                            <div class="foot inl" id="rfoot" contenteditable="true">Qualidade · Uso interno</div>
+                            <div class="foot inl" id="rfoot" contenteditable="true">Qualidade · Especial de Natal · Promotor · Uso interno</div>
                         </div>
                     </div>
                 </div>
@@ -349,8 +409,6 @@
             return pick(row, ['KPI ANALISADO: NPS', 'KPI ANALISADO: FCR', 'KPI ANALISADO: ADERÊNCIA']);
         }
 
-        $('date').value = new Date().toLocaleDateString('pt-BR');
-
         $('file').addEventListener('change', async e => {
             const f = e.target.files[0];
             if (!f) return;
@@ -436,6 +494,31 @@
             });
         }
 
+        function applyXmasPreset() {
+            setRich('rsummary',
+                '**COMENTÁRIO DO CLIENTE:** "Atendimento nota 10! A agente foi extremamente atenciosa, paciente e resolveu a alteração do meu voo de Natal rapidinho, garantindo que eu chegasse a tempo para a ceia com a minha família. Que Deus abençoe e desejo um Feliz Natal a todos!"\n\n' +
+                'Canal: Voz · Campanha: Especial de Natal · Motivo: Alteração / Confirmação de voo de fim de ano.\n\n' +
+                'Contexto e condução: O cliente entrou em contato preocupado com o ajuste de horário de sua viagem para o Natal. A agente acolheu o pedido com empatia, verificou as opções disponíveis com clareza, explicou todas as condições sem deixar dúvidas, finalizou o processo com agilidade e encerrou desejando boas festas.\n\n' +
+                'Impacto na experiência: Cliente tranquilizado para o feriado de Natal, com resolução completa no primeiro contato (FCR) e avaliação máxima (Nota 10 · Promotor).\n\n' +
+                'Tipificação / Destaque: Excelência no Atendimento · Destaque Promotor de Natal'
+            );
+            setRich('ropp',
+                '**• Acolhimento e empatia:** Demonstrou cuidado genuíno com o momento especial do cliente no período de Natal.\n' +
+                '**• Clareza e objetividade:** Apresentou as informações de forma simples, transparente e segura.\n' +
+                '**• Eficiência na resolução:** Concluiu a solicitação no primeiro contato, evitando novas ligações e preservando a tranquilidade da viagem.'
+            );
+            setRich('raction',
+                '**• Reconhecimento imediato:** Compartilhar este report com a agente e a supervisão como case de referência da campanha de Natal.\n' +
+                '**• Multiplicação de boas práticas:** Utilizar o atendimento como exemplo positivo na célula e celebrar o destaque de Natal com a equipe.'
+            );
+        }
+
+        function getTitleForModel(m) {
+            if (m === 'red') return 'Report de Desvio Inadmissível';
+            if (m === 'xmas') return 'Destaque Promotor de Natal';
+            return 'Report de Desvio de Conhecimento';
+        }
+
         function selectCase(i, el) {
             selected = rows[i];
             document.querySelectorAll('.case').forEach(x => x.classList.remove('active'));
@@ -515,16 +598,16 @@
                     'Revisar a condução do atendimento e seguir corretamente o procedimento aplicável.');
             }
 
-            setRich('raction', 'Feedback individual');
+            setRich('raction', $('model').value === 'xmas' ? 'Feedback positivo e reconhecimento especial de Natal' : 'Feedback individual');
             update(true);
         }
 
         /* Sincroniza modelo e campos do formulário para o report */
         function update(syncAll = true) {
-            const red = $('model').value === 'red';
-            $('report').className = red ? 'red' : 'blue';
+            const m = $('model').value;
+            $('report').className = m;
             if (syncAll) {
-                $('rtitle').textContent = red ? 'Report de Desvio Inadmissível' : 'Report de Desvio de Conhecimento';
+                $('rtitle').textContent = getTitleForModel(m);
                 const fields = { agent: 'ragent', bp: 'rbp', cell: 'rcell', date: 'rdate', duration: 'rduration', hour: 'rhour', callid: 'rcallid', nps: 'rnps', return: 'rreturn' };
                 Object.entries(fields).forEach(([a, b]) => $(b).textContent = $(a).value || '—');
             }
@@ -536,12 +619,37 @@
             });
         }
 
-        $('refresh').onclick = () => update(true);
-        $('model').onchange = () => {
-            const red = $('model').value === 'red';
-            $('report').className = red ? 'red' : 'blue';
-            $('rtitle').textContent = red ? 'Report de Desvio Inadmissível' : 'Report de Desvio de Conhecimento';
+        $('refresh').onclick = () => {
+            if ($('model').value === 'xmas' && !selected) {
+                applyXmasPreset();
+            }
+            update(true);
         };
+
+        $('model').onchange = () => {
+            const m = $('model').value;
+            $('report').className = m;
+            $('rtitle').textContent = getTitleForModel(m);
+            if (m === 'xmas') {
+                $('rdesctitle').textContent = 'Descrição do atendimento Promotor · Especial de Natal:';
+                $('lopp').textContent = 'Boas práticas / Destaque de Natal:';
+                $('laction').textContent = 'Ação e reconhecimento:';
+                $('rfoot').textContent = 'Qualidade · Especial de Natal · Promotor · Uso interno';
+                if (!selected) {
+                    $('return').value = 'Elogio / Reconhecimento de Natal';
+                    $('rreturn').textContent = 'Elogio / Reconhecimento de Natal';
+                    $('nps').value = '10 · PROMOTOR';
+                    $('rnps').textContent = '10 · PROMOTOR';
+                    applyXmasPreset();
+                }
+            } else {
+                $('rdesctitle').textContent = 'Descrição do desvio:';
+                $('lopp').textContent = 'Oportunidade:';
+                $('laction').textContent = 'Ação:';
+                $('rfoot').textContent = 'Qualidade · Uso interno';
+            }
+        };
+
         [
             ['agent', 'ragent'],
             ['bp', 'rbp'],
@@ -679,6 +787,9 @@
             ].join('\n');
             navigator.clipboard.writeText(t);
         };
+
+        /* Inicia com o modelo Especial de Natal pronto para edição */
+        applyXmasPreset();
     </script>
 </body>
 

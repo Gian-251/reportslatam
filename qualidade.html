@@ -92,6 +92,20 @@
         .pos { color: #178a3f }
         .neg { color: #c4122e }
 
+        /* Status e observação */
+        .status-select { min-width: 140px }
+        .obs-input { min-width: 200px; text-align: left }
+        .st-ferias { background: #fff3cd }
+        .st-transferido { background: #cfe2ff }
+        .st-demissao { background: #f8d7da }
+        .st-afastado { background: #e2d9f3 }
+        .st-outro { background: #e9ecef }
+        .row-status td:first-child { box-shadow: inset 4px 0 0 #f0ad4e }
+
+        .status-legend { color: #626a73; display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 8px 16px; margin-top: 10px }
+        .status-legend .chip { align-items: center; display: inline-flex; gap: 6px }
+        .status-legend .dot { border-radius: 3px; display: inline-block; height: 12px; width: 12px }
+
         .chartbox { height: 350px; margin-top: 18px; position: relative }
         .chart-scroll { margin-top: 18px; overflow-x: auto }
         .chart-inner { height: 440px; position: relative; width: 100% }
@@ -166,8 +180,9 @@
                     <button class="btn btn-outline-secondary" type="button" onclick="exportCSV('agents')"><i class="bi bi-download" aria-hidden="true"></i> Exportar agentes CSV</button>
                 </div>
                 <div class="table-wrap"><table class="table table-bordered table-sm mb-0" id="agentTable"></table></div>
-                <p class="note">Edite os campos diretamente na tabela. As alterações são salvas automaticamente no navegador.</p>
+                <p class="note">Edite os campos diretamente na tabela. As alterações são salvas automaticamente no navegador. Use “Status” e “Observação” para registrar férias, transferência, pedido de demissão etc.</p>
                 <div class="chartbox"><canvas id="agentChartCanvas"></canvas></div>
+                <div class="status-legend" id="agentStatusLegend"></div>
             </section>
 
             <!-- Seções de supervisores (NPS, FCR, TMO e QA) geradas por JavaScript -->
@@ -192,6 +207,58 @@
             qa:  { label: 'QA (%)', higherIsBetter: true }
         };
         const WEEKS = ['w1', 'w2', 'w3', 'w4'];
+
+        /* ===== Status do agente/supervisor ===== */
+        const STATUS = {
+            ativo: 'Ativo',
+            ferias: 'Férias',
+            transferido: 'Transferido',
+            demissao: 'Pediu demissão',
+            afastado: 'Afastado',
+            outro: 'Outro'
+        };
+
+        function isInactive(item) {
+            return !!item.status && item.status !== 'ativo';
+        }
+
+        // Nome com o status entre parênteses (usado nos gráficos)
+        function nameWithStatus(item) {
+            return isInactive(item) && STATUS[item.status] ? `${item.name} (${STATUS[item.status]})` : item.name;
+        }
+
+        // Cores dos gráficos por status (do tom mais claro ao mais escuro: 1ª a 4ª semana)
+        const STATUS_COLORS = {
+            ferias:      ['#ffe08a', '#ffc83d', '#f0a500', '#b87d00'],
+            transferido: ['#a5d8ff', '#6bbcf5', '#2f9be0', '#1670b3'],
+            demissao:    ['#d9b3b3', '#bf8080', '#9e4d4d', '#6b2b2b'],
+            afastado:    ['#d6c7f0', '#b399e0', '#8a66cc', '#5e3a9e'],
+            outro:       ['#d0d4d9', '#aab0b7', '#7f868e', '#555b62']
+        };
+
+        // Cor da barra/ponto: padrão se ativo, tom do status se não
+        function colorFor(item, shade, base) {
+            return isInactive(item) && STATUS_COLORS[item.status] ? STATUS_COLORS[item.status][shade] : base;
+        }
+
+        // Cor do nome no eixo X (escurecida conforme o status)
+        function statusTickColor(list) {
+            return ctx => {
+                const it = list[ctx.index];
+                return it && isInactive(it) && STATUS_COLORS[it.status] ? STATUS_COLORS[it.status][3] : '#666';
+            };
+        }
+
+        function statusLegend() {
+            const chips = Object.entries(STATUS_COLORS).map(([k, c]) => `<span class="chip"><span class="dot" style="background:${c[2]}"></span>${STATUS[k]}</span>`).join('');
+            return `<span class="chip"><span class="dot" style="background:#00205b"></span>Ativo (cores padrão)</span>${chips}`;
+        }
+
+        function statusSelect(value, index, kind) {
+            const v = STATUS[value] ? value : 'ativo';
+            return `<select class="form-select form-select-sm status-select st-${v}" data-kind="${kind}" data-i="${index}" data-field="status" onchange="editCell(this)" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+        }
+
         // 1ª a 4ª semana: tons de azul LATAM (do mais claro ao #00205b); índice 4 = resultado mensal (vermelho LATAM)
         const COLORS = ['#9db4de', '#6485c4', '#2f58a8', '#00205b', '#e31837'];
 
@@ -247,15 +314,27 @@
 
         // Legenda padrão dos gráficos (sempre visível, no topo)
         function stdLegend() {
-            return { display: true, position: 'top', labels: { usePointStyle: true, boxWidth: 10, padding: 16, font: { size: 13 } } };
+            return {
+                display: true, position: 'top',
+                labels: {
+                    usePointStyle: true, boxWidth: 10, padding: 16, font: { size: 13 },
+                    generateLabels(chart) {
+                        return Chart.defaults.plugins.legend.labels.generateLabels(chart).map(l => {
+                            const ds = chart.data.datasets[l.datasetIndex];
+                            if (ds && ds.legendColor) { l.fillStyle = ds.legendColor; l.strokeStyle = ds.legendColor; }
+                            return l;
+                        });
+                    }
+                }
+            };
         }
 
         /* ===== Dados de exemplo ===== */
         const defaultAgents = [
-            { name: "Agente 1", nps1: 65, nps2: 70, fcr1: 77, fcr2: 80, tmo1: 739, tmo2: 710, qa1: 85, qa2: 88 },
-            { name: "Agente 2", nps1: 33, nps2: 45, fcr1: 72, fcr2: 75, tmo1: 810, tmo2: 790, qa1: 78, qa2: 82 },
-            { name: "Agente 3", nps1: 10, nps2: 18, fcr1: 68, fcr2: 70, tmo1: 925, tmo2: 890, qa1: 74, qa2: 76 },
-            { name: "Agente 4", nps1: -6, nps2: 5, fcr1: 61, fcr2: 65, tmo1: 1020, tmo2: 980, qa1: 65, qa2: 69 }
+            { name: "Agente 1", status: "ativo", obs: "", nps1: 65, nps2: 70, fcr1: 77, fcr2: 80, tmo1: 739, tmo2: 710, qa1: 85, qa2: 88 },
+            { name: "Agente 2", status: "ativo", obs: "", nps1: 33, nps2: 45, fcr1: 72, fcr2: 75, tmo1: 810, tmo2: 790, qa1: 78, qa2: 82 },
+            { name: "Agente 3", status: "ativo", obs: "", nps1: 10, nps2: 18, fcr1: 68, fcr2: 70, tmo1: 925, tmo2: 890, qa1: 74, qa2: 76 },
+            { name: "Agente 4", status: "ativo", obs: "", nps1: -6, nps2: 5, fcr1: 61, fcr2: 65, tmo1: 1020, tmo2: 980, qa1: 65, qa2: 69 }
         ];
         const baseSup = [
             { bp: "4878456", name: "RENATA DA CRUZ ALMEIDA DAMASCENO", sag: "PV2", local: "SSA", w1: 22, w2: 33, w3: 15, w4: -100, month: 17 },
@@ -280,7 +359,7 @@
 
         function buildDefaultSup() {
             return baseSup.map((s, i) => ({
-                bp: s.bp, name: s.name, sag: s.sag, local: s.local,
+                bp: s.bp, name: s.name, sag: s.sag, local: s.local, status: 'ativo', obs: '',
                 nps: { w1: s.w1, w2: s.w2, w3: s.w3, w4: s.w4, month: s.month },
                 fcr: sample(66, 12, i, 1),
                 tmo: sample(780, 9, i, 15),
@@ -291,7 +370,7 @@
         // Converte o formato antigo (apenas NPS) para o novo formato
         function migrateOldSup(old) {
             return old.map(s => ({
-                bp: s.bp ?? '', name: s.name ?? '', sag: s.sag ?? '', local: s.local ?? '',
+                bp: s.bp ?? '', name: s.name ?? '', sag: s.sag ?? '', local: s.local ?? '', status: 'ativo', obs: '',
                 nps: { w1: s.w1 || 0, w2: s.w2 || 0, w3: s.w3 || 0, w4: s.w4 || 0, month: s.month || 0 },
                 fcr: emptyInd(), tmo: emptyInd(), qa: emptyInd()
             }));
@@ -299,7 +378,11 @@
 
         function normalizeSup(list) {
             return list.map(s => {
-                const o = { bp: s.bp ?? '', name: s.name ?? '', sag: s.sag ?? '', local: s.local ?? '', chartVisible: s.chartVisible !== false };
+                const o = {
+                    bp: s.bp ?? '', name: s.name ?? '', sag: s.sag ?? '', local: s.local ?? '',
+                    status: s.status || 'ativo', obs: s.obs ?? '',
+                    chartVisible: s.chartVisible !== false
+                };
                 Object.keys(IND).forEach(k => { o[k] = { ...emptyInd(), ...(s[k] || {}) }; });
                 return o;
             });
@@ -322,7 +405,7 @@
         function loadData() {
             try {
                 agents = JSON.parse(localStorage.getItem('qa_agents')) || structuredClone(defaultAgents);
-                agents = agents.map(agent => ({ qa1: 0, qa2: 0, ...agent }));
+                agents = agents.map(agent => ({ qa1: 0, qa2: 0, status: 'ativo', obs: '', ...agent }));
             } catch (error) {
                 agents = structuredClone(defaultAgents);
             }
@@ -363,11 +446,13 @@
         /* ===== Agentes ===== */
         function renderAgents() {
             document.getElementById('agentTable').innerHTML = `
-                <thead><tr><th rowspan="2">Agente</th><th rowspan="2">No gráfico</th><th colspan="4">1ª semana</th><th colspan="4">2ª semana</th><th rowspan="2">Ação</th></tr>
+                <thead><tr><th rowspan="2">Agente</th><th rowspan="2">No gráfico</th><th rowspan="2">Status</th><th rowspan="2">Observação</th><th colspan="4">1ª semana</th><th colspan="4">2ª semana</th><th rowspan="2">Ação</th></tr>
                 <tr><th>NPS</th><th>FCR (%)</th><th>TMO (s)</th><th>QA (%)</th><th>NPS</th><th>FCR (%)</th><th>TMO (s)</th><th>QA (%)</th></tr></thead>
-                <tbody>${agents.map((agent, index) => `<tr>
+                <tbody>${agents.map((agent, index) => `<tr class="${isInactive(agent) ? 'row-status' : ''}">
                     <td>${cellInput(agent.name, 'name', index, 'agent', 'name-input')}</td>
                     <td><label class="form-check chart-visibility"><input class="form-check-input" type="checkbox" ${agent.chartVisible !== false ? 'checked' : ''} onchange="setAgentChartVisibility(this)" aria-label="Exibir ${esc(agent.name)} no gráfico"></label></td>
+                    <td>${statusSelect(agent.status, index, 'agent')}</td>
+                    <td>${cellInput(agent.obs, 'obs', index, 'agent', 'obs-input')}</td>
                     <td>${cellInput(agent.nps1, 'nps1', index)}</td><td>${cellInput(agent.fcr1, 'fcr1', index)}</td><td>${cellInput(agent.tmo1, 'tmo1', index)}</td><td>${cellInput(agent.qa1, 'qa1', index)}</td>
                     <td>${cellInput(agent.nps2, 'nps2', index)}</td><td>${cellInput(agent.fcr2, 'fcr2', index)}</td><td>${cellInput(agent.tmo2, 'tmo2', index)}</td><td>${cellInput(agent.qa2, 'qa2', index)}</td>
                     <td><button class="btn btn-sm btn-outline-danger delete" type="button" onclick="removeAgent(${index})">Excluir</button></td>
@@ -384,8 +469,9 @@
                         <button class="btn btn-outline-secondary" type="button" onclick="exportCSV('sup-${k}')"><i class="bi bi-download" aria-hidden="true"></i> Exportar ${cfg.label} CSV</button>
                     </div>
                     <div class="table-wrap"><table class="table table-bordered table-sm mb-0" id="supTable_${k}"></table></div>
-                    <p class="note">${cfg.higherIsBetter ? 'Quanto maior, melhor.' : 'Quanto menor, melhor.'} “Média semanal” é a média da 1ª à 4ª semana; “Δ Mês − Média” compara o resultado mensal com essa média.</p>
+                    <p class="note">${cfg.higherIsBetter ? 'Quanto maior, melhor.' : 'Quanto menor, melhor.'} “Média semanal” é a média da 1ª à 4ª semana; “Δ Mês − Média” compara o resultado mensal com essa média. Status e observação valem para as quatro tabelas.</p>
                     <div class="chart-scroll"><div class="chart-inner"><canvas id="supChart_${k}"></canvas></div></div>
+                    <div class="status-legend">${statusLegend()}</div>
                 </section>`).join('');
         }
 
@@ -423,9 +509,11 @@
 
         function renderSupTable(k) {
             document.getElementById('supTable_' + k).innerHTML = `
-                <thead><tr><th>BP-SUPER</th><th>Nome supervisor</th><th>SAG</th><th>Local</th><th>No gráfico</th><th>1ª semana</th><th>2ª semana</th><th>3ª semana</th><th>4ª semana</th><th>${IND[k].label} mensal</th><th>Média semanal</th><th>Δ Mês − Média</th><th>Ação</th></tr></thead>
-                <tbody>${supervisors.map((s, i) => `<tr data-row="${i}" class="${s.chartVisible === false ? 'row-hidden' : ''}">
+                <thead><tr><th>BP-SUPER</th><th>Nome supervisor</th><th>SAG</th><th>Local</th><th>Status</th><th>Observação</th><th>No gráfico</th><th>1ª semana</th><th>2ª semana</th><th>3ª semana</th><th>4ª semana</th><th>${IND[k].label} mensal</th><th>Média semanal</th><th>Δ Mês − Média</th><th>Ação</th></tr></thead>
+                <tbody>${supervisors.map((s, i) => `<tr data-row="${i}" class="${s.chartVisible === false ? 'row-hidden' : ''} ${isInactive(s) ? 'row-status' : ''}">
                     ${['bp', 'name', 'sag', 'local'].map(f => `<td>${cellInput(s[f], f, i, 'supervisor', f === 'name' ? 'name-input' : '')}</td>`).join('')}
+                    <td>${statusSelect(s.status, i, 'supervisor')}</td>
+                    <td>${cellInput(s.obs, 'obs', i, 'supervisor', 'obs-input')}</td>
                     <td>${supToggleBtn(s, i)}</td>
                     ${[...WEEKS, 'month'].map(f => `<td>${cellInput(s[k][f], f, i, 'supervisor', '', k)}</td>`).join('')}
                     ${calcCells(s, k)}
@@ -458,6 +546,7 @@
             if (kind === 'agent') {
                 agents[index][field] = value;
                 saveData();
+                if (field === 'status') renderAgents();
                 updateAgentChart();
             } else if (element.dataset.ind) {
                 const k = element.dataset.ind;
@@ -466,12 +555,13 @@
                 updateRowCalc(k, index);
                 updateSupChart(k);
             } else {
-                // Campos de identificação são compartilhados entre as tabelas
+                // Campos de identificação (nome, status, observação...) são compartilhados entre as tabelas
                 supervisors[index][field] = value;
                 saveData();
                 document.querySelectorAll(`[data-kind="supervisor"][data-i="${index}"][data-field="${field}"]`).forEach(el => {
                     if (el !== element) el.value = value;
                 });
+                if (field === 'status') renderSup();
                 Object.keys(IND).forEach(updateSupChart);
             }
             showToast('Alterações salvas');
@@ -485,7 +575,7 @@
         }
 
         function addAgent() {
-            agents.push({ name: 'Novo agente', nps1: 0, nps2: 0, fcr1: 0, fcr2: 0, tmo1: 0, tmo2: 0, qa1: 0, qa2: 0 });
+            agents.push({ name: 'Novo agente', status: 'ativo', obs: '', nps1: 0, nps2: 0, fcr1: 0, fcr2: 0, tmo1: 0, tmo2: 0, qa1: 0, qa2: 0 });
             saveData();
             renderAgents();
             updateAgentChart();
@@ -501,7 +591,7 @@
         }
 
         function addSupervisor() {
-            supervisors.push({ bp: '', name: 'Novo supervisor', sag: '', local: '', nps: emptyInd(), fcr: emptyInd(), tmo: emptyInd(), qa: emptyInd() });
+            supervisors.push({ bp: '', name: 'Novo supervisor', sag: '', local: '', status: 'ativo', obs: '', nps: emptyInd(), fcr: emptyInd(), tmo: emptyInd(), qa: emptyInd() });
             saveData();
             renderSup();
             updateAllSupCharts();
@@ -520,7 +610,7 @@
         function updateAgentChart() {
             const metric = document.getElementById('agentMetric').value;
             const visibleAgents = agents.filter(agent => agent.chartVisible !== false);
-            const labels = visibleAgents.map(agent => agent.name);
+            const labels = visibleAgents.map(nameWithStatus);
             const values1 = visibleAgents.map(agent => Number(agent[metric + '1']) || 0);
             const values2 = visibleAgents.map(agent => Number(agent[metric + '2']) || 0);
             const labelMap = { nps: 'NPS', fcr: 'FCR (%)', tmo: 'TMO (s)', qa: 'QA (%)' };
@@ -533,8 +623,8 @@
                 data: {
                     labels,
                     datasets: [
-                        { label: '1ª semana — ' + labelMap[metric], data: values1, backgroundColor: '#00205b', borderRadius: 4 },
-                        { label: '2ª semana — ' + labelMap[metric], data: values2, backgroundColor: '#e31837', borderRadius: 4 }
+                        { label: '1ª semana — ' + labelMap[metric], data: values1, backgroundColor: visibleAgents.map(a => colorFor(a, 1, '#00205b')), legendColor: '#00205b', borderRadius: 4 },
+                        { label: '2ª semana — ' + labelMap[metric], data: values2, backgroundColor: visibleAgents.map(a => colorFor(a, 3, '#e31837')), legendColor: '#e31837', borderRadius: 4 }
                     ]
                 },
                 options: {
@@ -544,7 +634,7 @@
                         legend: stdLegend(),
                         title: { display: true, text: `${labelMap[metric]} por agente — 1ª × 2ª semana` }
                     },
-                    scales: { y: { beginAtZero: true, grace: '10%', title: { display: true, text: labelMap[metric] } } }
+                    scales: { x: { ticks: { color: statusTickColor(visibleAgents) } }, y: { beginAtZero: true, grace: '10%', title: { display: true, text: labelMap[metric] } } }
                 }
             });
         }
@@ -555,13 +645,14 @@
             if (supCharts[k]) supCharts[k].destroy();
 
             const shown = supervisors.filter(s => s.chartVisible !== false);
-            const labels = shown.map(s => s.name);
+            const labels = shown.map(nameWithStatus);
             const datasets = [
                 ...WEEKS.map((w, i) => ({
                     type: 'bar',
                     label: `${i + 1}ª semana`,
                     data: shown.map(s => Number(s[k][w]) || 0),
-                    backgroundColor: COLORS[i],
+                    backgroundColor: shown.map(s => colorFor(s, i, COLORS[i])),
+                    legendColor: COLORS[i],
                     borderRadius: 4,
                     vl: { rotate: true, size: 12 }
                 })),
@@ -571,6 +662,8 @@
                     data: shown.map(s => Number(s[k].month) || 0),
                     borderColor: COLORS[4],
                     backgroundColor: COLORS[4],
+                    pointBackgroundColor: shown.map(s => colorFor(s, 2, COLORS[4])),
+                    pointBorderColor: shown.map(s => colorFor(s, 3, COLORS[4])),
                     borderWidth: 2,
                     borderDash: [6, 4],
                     pointRadius: 5,
@@ -594,7 +687,7 @@
                         legend: stdLegend(),
                         title: { display: true, text: `${IND[k].label} — semanas × resultado mensal` }
                     },
-                    scales: { y: { beginAtZero: true, grace: '12%', title: { display: true, text: IND[k].label } } }
+                    scales: { x: { ticks: { color: statusTickColor(shown) } }, y: { beginAtZero: true, grace: '12%', title: { display: true, text: IND[k].label } } }
                 }
             });
         }
@@ -605,17 +698,17 @@
 
         /* ===== Exportação CSV ===== */
         function exportCSV(type) {
-            let keys, rows, header;
+            let rows, header;
             if (type === 'agents') {
-                keys = ['name', 'nps1', 'fcr1', 'tmo1', 'qa1', 'nps2', 'fcr2', 'tmo2', 'qa2'];
+                const keys = ['name', 'status', 'obs', 'nps1', 'fcr1', 'tmo1', 'qa1', 'nps2', 'fcr2', 'tmo2', 'qa2'];
                 header = keys;
-                rows = agents.map(a => keys.map(key => a[key]));
+                rows = agents.map(a => keys.map(key => key === 'status' ? (STATUS[a.status] || 'Ativo') : a[key]));
             } else {
                 const k = type.replace('sup-', '');
-                header = ['bp', 'name', 'sag', 'local', 'w1', 'w2', 'w3', 'w4', 'month', 'media_semanal', 'delta_mes_media'];
+                header = ['bp', 'name', 'sag', 'local', 'status', 'obs', 'w1', 'w2', 'w3', 'w4', 'month', 'media_semanal', 'delta_mes_media'];
                 rows = supervisors.map(s => {
                     const c = calcRow(s, k);
-                    return [s.bp, s.name, s.sag, s.local, s[k].w1, s[k].w2, s[k].w3, s[k].w4, s[k].month, c.avg.toFixed(1), c.delta.toFixed(1)];
+                    return [s.bp, s.name, s.sag, s.local, STATUS[s.status] || 'Ativo', s.obs, s[k].w1, s[k].w2, s[k].w3, s[k].w4, s[k].month, c.avg.toFixed(1), c.delta.toFixed(1)];
                 });
             }
             const csv = [header.join(';'), ...rows.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
@@ -652,6 +745,7 @@
         }
 
         loadData();
+        document.getElementById('agentStatusLegend').innerHTML = statusLegend();
         buildSupSections();
         refreshAll();
     </script>

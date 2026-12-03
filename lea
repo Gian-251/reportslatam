@@ -1,1 +1,343 @@
-s
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validação de Interações</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#e1e4e8;--ac:#2f5bea;--ok:#12803c;--okb:#e6f6ec;--no:#c0262d;--nob:#fdeaea;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--tx:#e8eaed;--mut:#9aa3af;--bd:#2f343c;--ac:#7b9bff;--ok:#4cc97d;--okb:#163223;--no:#ff7a80;--nob:#3a1a1c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:17px;margin:0;flex:1}
+main{padding:16px 20px;max-width:1600px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:7px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+input[type=text],input:not([type]){min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.f{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.f select{max-width:260px}.f input{flex:1;min-width:140px}
+.stats{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut)}
+.stats b{color:var(--tx)}
+.tw{overflow:auto;max-height:72vh;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top;max-width:320px}
+th{position:sticky;top:0;background:var(--card);z-index:1;white-space:nowrap}
+td.id{font-family:ui-monospace,Menlo,monospace;font-size:12px;cursor:pointer;word-break:break-all;min-width:260px}
+td.id:hover{color:var(--ac)}
+td.c{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb{display:flex;gap:4px}
+.sb button{padding:3px 9px;font-weight:600}
+.sb .ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.sb .no.on{background:var(--no);border-color:var(--no);color:#fff}
+tr.s-ok td{background:var(--okb)}tr.s-nok td{background:var(--nob)}
+tr.det td{white-space:normal;max-width:none;background:var(--bg)}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px 18px}
+.dg div span{display:block;color:var(--mut);font-size:11px}
+details.cols{margin-top:10px}
+.cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px;max-height:220px;overflow:auto;margin-top:8px}
+.cl label{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drop{border:2px dashed var(--bd);border-radius:12px;padding:40px;text-align:center;color:var(--mut)}
+#drop.over{border-color:var(--ac)}
+.mc button{min-width:26px;padding:3px 6px;font-weight:600;position:relative}
+.sb .ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.sb .no.on{background:var(--no);border-color:var(--no);color:#fff}
+.mc button.g{background:var(--ok);border-color:var(--ok);color:#fff}
+.mc button.r{background:var(--no);border-color:var(--no);color:#fff}
+.mc button i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:10px;line-height:14px;min-width:14px;text-align:center;background:var(--card);border-radius:8px;border:1px solid}
+.mc button i.ok{color:var(--ok)}.mc button i.nok{color:var(--no)}
+td.mm{min-width:290px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px;margin-bottom:14px}
+.mo{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;background:var(--card)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cr{margin-bottom:6px;font-size:13px}.cr small{display:block;color:var(--mut)}
+.bd{display:inline-block;border-radius:5px;padding:0 6px;font-size:11px;font-weight:600;background:var(--bd)}
+.bd.good{background:var(--okb);color:var(--ok)}.bd.bad{background:var(--nob);color:var(--no)}
+.hide{display:none!important}
+.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Validação de Interações</h1>
+  <span class="mut" id="fname"></span>
+  <button id="btnLoad" class="pri">Carregar planilha (.xlsx)</button>
+  <button id="btnClear" class="hide">Remover dados</button>
+  <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hide">
+</header>
+<main>
+  <div id="drop">Arraste a planilha <b>Interações.xlsx</b> aqui ou clique em “Carregar planilha”.<br>
+    <small>Os dados ficam só neste navegador (nada é enviado para a internet).</small></div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <input id="q" type="search" placeholder="Busca geral (qualquer coluna)…" style="flex:1;min-width:220px">
+        <select id="stf">
+          <option value="">Status: todos</option>
+          <option value="ok">Somente OK</option>
+          <option value="nok">Somente não OK</option>
+          <option value="p">Pendentes</option>
+        </select>
+        <select id="mf"><option value="">Momento: qualquer</option><option value="0">Momento 1</option><option value="1">Momento 2</option><option value="2">Momento 3</option><option value="3">Momento 4</option><option value="4">Momento 5</option><option value="5">Momento 6</option><option value="6">Momento 7</option><option value="7">Momento 8</option></select>
+        <select id="mst"><option value="">Validação momentos: todas</option><option value="ok">OK</option><option value="nok">Não OK</option><option value="p">Pendente</option><option value="ia">IA: algum “No cumple”</option></select>
+        <button id="addF">+ Filtro por coluna</button>
+        <button id="clrF">Limpar filtros</button>
+      </div>
+      <div id="filters"></div>
+      <details class="cols"><summary>Colunas exibidas na tabela</summary>
+        <div class="row" style="margin-top:8px"><button id="colAll">Todas</button><button id="colNone">Nenhuma</button><button id="colDef">Padrão</button></div>
+        <div class="cl" id="cl"></div>
+      </details>
+    </div>
+
+    <div class="card row" style="justify-content:space-between">
+      <div class="stats" id="stats"></div>
+      <div class="row">
+        <button id="bOk">Filtrados → OK</button>
+        <button id="bNo">Filtrados → Não OK</button>
+        <button id="bClr">Filtrados → Limpar</button>
+        <button id="bCopy">Copiar IDs</button>
+        <button id="bXlsx">Exportar filtrados (.xlsx)</button>
+        <button id="bBk">Backup marcações</button>
+        <button id="bRs">Restaurar backup</button>
+        <input type="file" id="fileBk" accept=".json" class="hide">
+      </div>
+    </div>
+
+    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <p class="mut">Momentos: <b style="color:var(--ok)">verde</b> = todos os critérios Cumple, <b style="color:var(--no)">vermelho</b> = algum No cumple (avaliação automática); ✓/✕ no canto = sua validação (clique no número para alternar). Clique no ID para ver todos os campos da interação. Clique de novo em OK/✖ para desmarcar.</p>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Não foi possível salvar localmente: '+e.message)}}};
+let H=[],R=[],ST=LS.get('int_status',{}),F=LS.get('int_filters',[]),VIS=null,OPEN=new Set(),LIST=[],UQ={},MV=LS.get('int_mom',{}),MOMS=[],MC=new Set();
+const DEF=['BP agente','BP Líder','BP usuário','Nome do agente','Classificação','TMO','FCR','Nome da fila','Início da conversa (UTC)'];
+const OPS=[['has','contém'],['nhas','não contém'],['eq','igual a'],['neq','diferente de'],['gt','maior / depois de'],['lt','menor / antes de'],['filled','preenchido'],['empty','vazio']];
+
+/* ---------- IndexedDB (guarda a planilha localmente) ---------- */
+const idb=()=>new Promise((res,rej)=>{const q=indexedDB.open('interacoes-db',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function dbSet(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function dbGet(k){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function dbDel(k){const d=await idb();return new Promise(res=>{const t=d.transaction('k','readwrite');t.objectStore('k').delete(k);t.oncomplete=res})}
+
+/* ---------- carregar ---------- */
+function parse(buf,name){
+  const wb=XLSX.read(buf,{type:'array'});
+  const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false});
+  const h=a[0].map(x=>String(x).trim());
+  const rows=a.slice(1).filter(r=>String(r[0]||'').trim()).map(r=>h.map((_,i)=>String(r[i]??'')));
+  return {H:h,R:rows,name};
+}
+async function setData(d,save){
+  H=d.H;R=d.R;UQ={};
+  MOMS=[0,1,2,3,4,5,6,7].map(()=>[]);MC=new Set();
+  H.forEach((h,c)=>{const x=/^momento(\d)_(.+)_(Comentario|Avaliacao)$/i.exec(h);if(!x||x[1]<1||x[1]>8)return;
+    const m=+x[1]-1,k=x[2];let o=MOMS[m].find(t=>t.k===k);if(!o)MOMS[m].push(o={k});
+    o[x[3][0].toLowerCase()==='c'?'cm':'av']=c;MC.add(c)});
+  if(save)await dbSet('data',d);
+  $('#fname').textContent=d.name+' · '+R.length+' linhas';
+  $('#drop').classList.add('hide');$('#app').classList.remove('hide');$('#btnClear').classList.remove('hide');
+  const sv=LS.get('int_cols',null);
+  VIS=(sv&&sv.every(c=>c<H.length))?sv:DEF.map(n=>H.indexOf(n)).filter(i=>i>=0);
+  F=F.filter(f=>f.c<H.length);
+  drawCols();drawFilters();render();
+}
+function readFile(f){
+  if(!f)return;const r=new FileReader();
+  r.onload=async()=>{try{await setData(parse(r.result,f.name),true)}catch(e){alert('Erro ao ler planilha: '+e.message)}};
+  r.readAsArrayBuffer(f);
+}
+$('#btnLoad').onclick=()=>$('#file').click();
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
+['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();$('#drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();$('#drop').classList.remove('over')}));
+document.addEventListener('drop',e=>readFile(e.dataTransfer.files[0]));
+$('#btnClear').onclick=async()=>{
+  if(!confirm('Remover a planilha carregada deste navegador? (as marcações OK/não OK são mantidas)'))return;
+  await dbDel('data');location.reload();
+};
+
+/* ---------- filtros ---------- */
+const num=x=>parseFloat(String(x).replace('%','').replace(',','.'));
+function uniq(c){
+  if(UQ[c])return UQ[c];
+  const s=new Set();for(const r of R){if(r[c])s.add(r[c]);if(s.size>60)break}
+  return UQ[c]=s.size>60?[]:[...s].sort();
+}
+function match(r,f){
+  const v=r[f.c]||'',a=v.toLowerCase(),b=(f.v||'').toLowerCase();
+  if(f.o==='filled')return !!v.trim();
+  if(f.o==='empty')return !v.trim();
+  if(b==='')return true;
+  switch(f.o){
+    case 'has':return a.includes(b);
+    case 'nhas':return !a.includes(b);
+    case 'eq':return a===b;
+    case 'neq':return a!==b;
+    case 'gt':case 'lt':{
+      const x=num(v),y=num(f.v);
+      const cmp=(!isNaN(x)&&!isNaN(y))?x-y:(a<b?-1:a>b?1:0);
+      return f.o==='gt'?cmp>0:cmp<0;}
+  }
+  return true;
+}
+function drawFilters(){
+  const box=$('#filters');box.innerHTML='';
+  F.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='f';
+    const sc=document.createElement('select');
+    H.forEach((h,j)=>{const o=new Option(h,j);if(j===f.c)o.selected=true;sc.add(o)});
+    sc.onchange=()=>{f.c=+sc.value;f.v='';saveF();drawFilters();render()};
+    const so=document.createElement('select');
+    OPS.forEach(([k,l])=>{const o=new Option(l,k);if(k===f.o)o.selected=true;so.add(o)});
+    so.onchange=()=>{f.o=so.value;saveF();inp.classList.toggle('hide',['filled','empty'].includes(f.o));render()};
+    const inp=document.createElement('input');inp.value=f.v||'';inp.placeholder='valor';
+    const dl=document.createElement('datalist');dl.id='dl'+i;uniq(f.c).forEach(u=>dl.appendChild(new Option(u)));
+    inp.setAttribute('list',dl.id);
+    inp.oninput=()=>{f.v=inp.value;saveF();render()};
+    inp.classList.toggle('hide',['filled','empty'].includes(f.o));
+    const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{F.splice(i,1);saveF();drawFilters();render()};
+    d.append(sc,so,inp,dl,x);box.appendChild(d);
+  });
+}
+const saveF=()=>LS.set('int_filters',F);
+$('#addF').onclick=()=>{F.push({c:0,o:'has',v:''});saveF();drawFilters();render()};
+$('#clrF').onclick=()=>{F=[];saveF();$('#q').value='';$('#stf').value='';$('#mf').value='';$('#mst').value='';drawFilters();render()};
+$('#q').oninput=render;$('#stf').onchange=render;$('#mf').onchange=render;$('#mst').onchange=render;
+
+/* ---------- colunas ---------- */
+function drawCols(){
+  $('#cl').innerHTML=H.map((h,i)=>`<label title="${esc(h)}"><input type="checkbox" data-c="${i}" ${VIS.includes(i)?'checked':''}> ${esc(h)}</label>`).join('');
+}
+$('#cl').onchange=e=>{
+  const c=+e.target.dataset.c;
+  VIS=e.target.checked?[...VIS,c].sort((a,b)=>a-b):VIS.filter(x=>x!==c);
+  LS.set('int_cols',VIS);render();
+};
+$('#colAll').onclick=()=>{VIS=H.map((_,i)=>i).filter(i=>i>0);LS.set('int_cols',VIS);drawCols();render()};
+$('#colNone').onclick=()=>{VIS=[];LS.set('int_cols',VIS);drawCols();render()};
+$('#colDef').onclick=()=>{VIS=DEF.map(n=>H.indexOf(n)).filter(i=>i>=0);LS.set('int_cols',VIS);drawCols();render()};
+
+/* ---------- render ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function filtered(){
+  const q=$('#q').value.trim().toLowerCase(),sf=$('#stf').value,mf=$('#mf').value,ms=$('#mst').value;
+  const act=F.filter(f=>['filled','empty'].includes(f.o)||(f.v||'')!=='');
+  const out=[];
+  R.forEach((r,i)=>{
+    const s=ST[r[0]];
+    if(sf==='ok'&&s!=='ok')return;
+    if(sf==='nok'&&s!=='nok')return;
+    if(sf==='p'&&s)return;
+    if(ms){const id=r[0],ls=mf===''?[0,1,2,3,4,5,6,7]:[+mf];
+      if(!ls.some(m=>{const x=(MV[id]||{})[m]||'';return ms==='ia'?mstat(i,m)[0]>0:ms==='p'?!x:x===ms}))return}
+    if(q&&!r.some(v=>v.toLowerCase().includes(q)))return;
+    for(const f of act)if(!match(r,f))return;
+    out.push(i);
+  });
+  return out;
+}
+function render(){
+  LIST=filtered();
+  $('#th').innerHTML='<tr><th>Status</th><th>ID do Áudio</th><th>Momentos 1–8</th>'+VIS.map(c=>`<th>${esc(H[c])}</th>`).join('')+'</tr>';
+  let html='';
+  for(const i of LIST){
+    const r=R[i],id=r[0],s=ST[id]||'';
+    html+=`<tr data-i="${i}" class="${s?'s-'+s:''}"><td><div class="sb"><button class="ok ${s==='ok'?'on':''}" data-a="ok" title="OK">OK</button><button class="no ${s==='nok'?'on':''}" data-a="nok" title="Não OK">✖</button></div></td><td class="id" data-a="det">${esc(id)}</td><td class="mm">${chips(i)}</td>`+
+      VIS.map(c=>`<td class="c" title="${esc(r[c])}">${esc(r[c])}</td>`).join('')+'</tr>';
+    if(OPEN.has(i))html+=detRow(i);
+  }
+  $('#tb').innerHTML=html||`<tr><td colspan="${VIS.length+3}" class="mut">Nenhuma interação com esses filtros.</td></tr>`;
+  stats();
+}
+function mstat(i,m){const r=R[i];let no=0,t=0;MOMS[m].forEach(o=>{if(o.av!=null&&r[o.av]){t++;if(/^no/i.test(r[o.av]))no++}});return [no,t]}
+function chips(i){const v=MV[R[i][0]]||{};let h='<div class="sb mc">';
+  for(let m=0;m<8;m++){const [no,t]=mstat(i,m);
+    const c=no?'r':t?'g':'',mk=v[m]==='ok'?'<i class="ok">✓</i>':v[m]==='nok'?'<i class="nok">✕</i>':'';
+    h+=`<button class="${c}" data-m="${m}" title="Momento ${m+1}${t?' · '+(t-no)+' Cumple, '+no+' No cumple':' · sem avaliação'} · minha validação: ${v[m]==='ok'?'OK':v[m]==='nok'?'Não OK':'pendente'} (clique: OK → Não OK → limpar)">${m+1}${mk}</button>`}
+  return h+'</div>'}
+const lab=k=>k.replace(/([A-Z])/g,' $1').toLowerCase();
+function momHtml(i){const r=R[i],v=MV[r[0]]||{};let h='<div class="mg">';
+  for(let m=0;m<8;m++){if(!MOMS[m].length)continue;
+    h+=`<div class="mo"><div class="mh"><b>Momento ${m+1}</b><span class="sb"><button class="ok${v[m]==='ok'?' on':''}" data-m="${m}" data-v="ok">OK</button><button class="no${v[m]==='nok'?' on':''}" data-m="${m}" data-v="nok">✖</button></span></div>`;
+    MOMS[m].forEach(o=>{const a=o.av!=null?r[o.av]:'',c=o.cm!=null?r[o.cm]:'';
+      h+=`<div class="cr"><span class="bd ${/^no/i.test(a)?'bad':/^cumple/i.test(a)?'good':''}">${esc(a||'—')}</span> <b>${esc(lab(o.k))}</b><small>${esc(c)}</small></div>`});
+    h+='</div>'}
+  return h+'</div>'}
+function cycleM(i,m,v){const id=R[i][0],o=MV[id]=MV[id]||{},cur=o[m]||'';
+  const nv=v?(cur===v?'':v):(cur===''?'ok':cur==='ok'?'nok':'');
+  if(nv)o[m]=nv;else delete o[m];if(!Object.keys(o).length)delete MV[id];
+  LS.set('int_mom',MV);render()}
+function detRow(i){
+  const r=R[i];
+  return `<tr class="det" data-d="${i}"><td colspan="${VIS.length+3}">`+momHtml(i)+'<div class="dg">'+
+    H.map((h,c)=>r[c]&&!MC.has(c)?`<div><span>${esc(h)}</span>${esc(r[c])}</div>`:'').join('')+'</div></td></tr>';
+}
+function stats(){
+  let ok=0,no=0;for(const i of LIST){const s=ST[R[i][0]];if(s==='ok')ok++;else if(s==='nok')no++}
+  let tok=0,tno=0;for(const r of R){const s=ST[r[0]];if(s==='ok')tok++;else if(s==='nok')tno++}
+  $('#stats').innerHTML=`<span>Total: <b>${R.length}</b></span><span>Filtrados: <b>${LIST.length}</b></span>`+
+    `<span>OK (filtro): <b style="color:var(--ok)">${ok}</b></span><span>Não OK (filtro): <b style="color:var(--no)">${no}</b></span>`+
+    `<span>Pendentes (filtro): <b>${LIST.length-ok-no}</b></span><span class="mut">Geral: ${tok} OK · ${tno} não OK · ${R.length-tok-tno} pendentes</span>`;
+}
+$('#tb').onclick=e=>{
+  const mb=e.target.closest('[data-m]');
+  if(mb){const t=mb.closest('tr');cycleM(+(t.dataset.i??t.dataset.d),+mb.dataset.m,mb.dataset.v);return}
+  const tr=e.target.closest('tr[data-i]');if(!tr)return;
+  const i=+tr.dataset.i,id=R[i][0],a=e.target.closest('[data-a]')?.dataset.a;
+  if(a==='det'){
+    if(OPEN.has(i)){OPEN.delete(i);tr.nextElementSibling?.dataset.d==i&&tr.nextElementSibling.remove()}
+    else{OPEN.add(i);tr.insertAdjacentHTML('afterend',detRow(i))}
+  }else if(a==='ok'||a==='nok'){
+    if(ST[id]===a)delete ST[id];else ST[id]=a;
+    LS.set('int_status',ST);
+    const s=ST[id]||'';tr.className=s?'s-'+s:'';
+    tr.querySelector('.ok').classList.toggle('on',s==='ok');
+    tr.querySelector('.no').classList.toggle('on',s==='nok');
+    const st=$('#stf').value;
+    if(st&&st!==(s||'p')){render()}else stats();
+  }
+};
+
+/* ---------- ações em massa / exportar ---------- */
+function bulk(v){
+  if(!LIST.length)return;
+  if(!confirm(`Aplicar a ${LIST.length} interações filtradas?`))return;
+  LIST.forEach(i=>{const id=R[i][0];v?ST[id]=v:delete ST[id]});
+  LS.set('int_status',ST);render();
+}
+$('#bOk').onclick=()=>bulk('ok');$('#bNo').onclick=()=>bulk('nok');$('#bClr').onclick=()=>bulk('');
+$('#bCopy').onclick=async()=>{
+  const t=LIST.map(i=>R[i][0]).join('\n');
+  try{await navigator.clipboard.writeText(t);alert(LIST.length+' IDs copiados.')}catch(e){prompt('Copie os IDs:',t)}
+};
+$('#bXlsx').onclick=()=>{
+  const L={ok:'OK',nok:'NÃO OK'};
+  const aoa=[[...H,'Status validação',...[1,2,3,4,5,6,7,8].map(n=>'Momento '+n+' validação')],
+    ...LIST.map(i=>[...R[i],L[ST[R[i][0]]]||'',...[0,1,2,3,4,5,6,7].map(m=>L[(MV[R[i][0]]||{})[m]]||'')])];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Filtrados');
+  XLSX.writeFile(wb,'interacoes_filtradas.xlsx');
+};
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click()}
+$('#bBk').onclick=()=>dl('marcacoes_interacoes.json',JSON.stringify({status:ST,momentos:MV},null,1));
+$('#bRs').onclick=()=>$('#fileBk').click();
+$('#fileBk').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result);if(j.status||j.momentos){Object.assign(ST,j.status||{});Object.assign(MV,j.momentos||{})}else Object.assign(ST,j);LS.set('int_status',ST);LS.set('int_mom',MV);render();alert('Backup restaurado.')}catch(x){alert('Arquivo inválido.')}};
+  r.readAsText(f);e.target.value='';
+};
+
+/* ---------- início: reabre a planilha salva no navegador ---------- */
+dbGet('data').then(d=>{if(d&&d.H)setData(d,false)}).catch(()=>{});
+</script>
+</body>
+</html>

@@ -336,7 +336,7 @@ $('#colAll').onclick=()=>{VIS=H.map((_,i)=>i).filter(i=>i>0);LS.set('int_cols',V
 $('#colNone').onclick=()=>{VIS=[];LS.set('int_cols',VIS);drawCols();render()};
 $('#colDef').onclick=()=>{VIS=DEF.map(n=>H.indexOf(n)).filter(i=>i>=0);LS.set('int_cols',VIS);drawCols();render()};
 
-/* ---------- render ---------- */
+/* ---------- render ----------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function filtered(){
   const q=$('#q').value.trim().toLowerCase(),sf=$('#stf').value,mf=$('#mf').value,ms=$('#mst').value;

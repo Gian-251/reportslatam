@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Validação de Interações</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#e1e4e8;--ac:#2f5bea;--ok:#12803c;--okb:#e6f6ec;--no:#c0262d;--nob:#fdeaea;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--tx:#e8eaed;--mut:#9aa3af;--bd:#2f343c;--ac:#7b9bff;--ok:#4cc97d;--okb:#163223;--no:#ff7a80;--nob:#3a1a1c;color-scheme:dark}}
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#e1e4e8;--ac:#2f5bea;--acb:#e8eefd;--ok:#12803c;--okb:#e6f6ec;--no:#c0262d;--nob:#fdeaea;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--tx:#e8eaed;--mut:#9aa3af;--bd:#2f343c;--ac:#7b9bff;--acb:#232c4a;--ok:#4cc97d;--okb:#163223;--no:#ff7a80;--nob:#3a1a1c;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{padding:14px 20px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -43,8 +43,6 @@ details.cols{margin-top:10px}
 #drop{border:2px dashed var(--bd);border-radius:12px;padding:40px;text-align:center;color:var(--mut)}
 #drop.over{border-color:var(--ac)}
 .mc button{min-width:26px;padding:3px 6px;font-weight:600;position:relative}
-.sb .ok.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.sb .no.on{background:var(--no);border-color:var(--no);color:#fff}
 .mc button.g{background:var(--ok);border-color:var(--ok);color:#fff}
 .mc button.r{background:var(--no);border-color:var(--no);color:#fff}
 .mc button i{position:absolute;top:-7px;right:-4px;font-style:normal;font-size:10px;line-height:14px;min-width:14px;text-align:center;background:var(--card);border-radius:8px;border:1px solid}
@@ -58,6 +56,18 @@ td.mm{min-width:290px}
 .bd.good{background:var(--okb);color:var(--ok)}.bd.bad{background:var(--nob);color:var(--no)}
 .hide{display:none!important}
 .mut{color:var(--mut)}
+
+/* ---------- filtro por nome ---------- */
+.nf{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--bg)}
+.nf-t{font-weight:600;margin-bottom:8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.nf-t small{font-weight:400;color:var(--mut)}
+.nf .row input{flex:1;min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--acb);color:var(--ac);border:1px solid var(--ac);border-radius:16px;padding:2px 4px 2px 10px;font-size:13px}
+.chip.zero{background:var(--nob);color:var(--no);border-color:var(--no)}
+.chip em{font-style:normal;font-size:11px;opacity:.8}
+.chip button{border:0;background:transparent;color:inherit;padding:0 6px;font-weight:700;line-height:1.2}
+.chip button:hover{color:var(--no)}
 </style>
 </head>
 <body>
@@ -74,6 +84,26 @@ td.mm{min-width:290px}
 
   <div id="app" class="hide">
     <div class="card">
+      <!-- FILTRO POR NOME (vários nomes ao mesmo tempo) -->
+      <div class="nf">
+        <div class="nf-t">Filtrar por nome <small>— adicione um ou vários nomes; aparecem as interações que tiverem qualquer um deles</small></div>
+        <div class="row">
+          <input id="nin" type="text" list="nameList" autocomplete="off" placeholder="Digite um nome e tecle Enter (ou cole vários separados por vírgula, ponto e vírgula ou linha)">
+          <button id="nAdd" class="pri">Adicionar</button>
+          <select id="nmode" title="Como comparar os nomes">
+            <option value="has">Contém o nome</option>
+            <option value="eq">Nome exato</option>
+          </select>
+          <button id="nClr">Limpar nomes</button>
+        </div>
+        <datalist id="nameList"></datalist>
+        <div class="chips" id="chips"></div>
+        <details class="cols"><summary>Colunas onde procurar o nome</summary>
+          <div class="row" style="margin-top:8px"><button id="ncAll">Todas</button><button id="ncDef">Padrão (BPs e nomes)</button></div>
+          <div class="cl" id="ncl"></div>
+        </details>
+      </div>
+
       <div class="row" style="margin-bottom:10px">
         <input id="q" type="search" placeholder="Busca geral (qualquer coluna)…" style="flex:1;min-width:220px">
         <select id="stf">
@@ -109,7 +139,7 @@ td.mm{min-width:290px}
     </div>
 
     <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
-    <p class="mut">Momentos: <b style="color:var(--ok)">verde</b> = todos os critérios Cumple, <b style="color:var(--no)">vermelho</b> = algum No cumple (avaliação automática); ✓/✕ no canto = sua validação (clique no número para alternar). Clique no ID para ver todos os campos da interação. Clique de novo em OK/✖ para desmarcar.</p>
+    <p class="mut">Momentos: <b style="color:var(--ok)">verde</b> = todos os critérios Cumple, <b style="color:var(--no)">vermelho</b> = algum No cumple (avaliação automática); ✓/✕ no canto = sua validação (clique no número para alternar). Clique no ID para ver todos os campos da interação. Clique de novo em OK/✖ para desmarcar. Nos nomes filtrados, a etiqueta <b style="color:var(--no)">vermelha</b> indica nome sem nenhuma ocorrência.</p>
   </div>
 </main>
 
@@ -119,6 +149,7 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Não foi possível salvar localmente: '+e.message)}}};
 let H=[],R=[],ST=LS.get('int_status',{}),F=LS.get('int_filters',[]),VIS=null,OPEN=new Set(),LIST=[],UQ={},MV=LS.get('int_mom',{}),MOMS=[],MC=new Set();
+let NF=LS.get('int_names',[]),NMODE=LS.get('int_nmode','has'),NC=[],NCACHE={};
 const DEF=['BP agente','BP Líder','BP usuário','Nome do agente','Classificação','TMO','FCR','Nome da fila','Início da conversa (UTC)'];
 const OPS=[['has','contém'],['nhas','não contém'],['eq','igual a'],['neq','diferente de'],['gt','maior / depois de'],['lt','menor / antes de'],['filled','preenchido'],['empty','vazio']];
 
@@ -137,7 +168,7 @@ function parse(buf,name){
   return {H:h,R:rows,name};
 }
 async function setData(d,save){
-  H=d.H;R=d.R;UQ={};
+  H=d.H;R=d.R;UQ={};NCACHE={};
   MOMS=[0,1,2,3,4,5,6,7].map(()=>[]);MC=new Set();
   H.forEach((h,c)=>{const x=/^momento(\d)_(.+)_(Comentario|Avaliacao)$/i.exec(h);if(!x||x[1]<1||x[1]>8)return;
     const m=+x[1]-1,k=x[2];let o=MOMS[m].find(t=>t.k===k);if(!o)MOMS[m].push(o={k});
@@ -148,7 +179,10 @@ async function setData(d,save){
   const sv=LS.get('int_cols',null);
   VIS=(sv&&sv.every(c=>c<H.length))?sv:DEF.map(n=>H.indexOf(n)).filter(i=>i>=0);
   F=F.filter(f=>f.c<H.length);
-  drawCols();drawFilters();render();
+  const sn=LS.get('int_ncols',null);
+  NC=(sn&&sn.length&&sn.every(c=>c<H.length))?sn:defNameCols();
+  $('#nmode').value=NMODE;
+  drawCols();drawFilters();drawNameCols();drawNameList();render();
 }
 function readFile(f){
   if(!f)return;const r=new FileReader();
@@ -166,7 +200,82 @@ $('#btnClear').onclick=async()=>{
   await dbDel('data');location.reload();
 };
 
-/* ---------- filtros ---------- */
+/* ---------- filtro por nome ---------- */
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function defNameCols(){
+  let a=H.map((h,i)=>/^bp\b/i.test(h)||(/nome/i.test(h)&&!/fila/i.test(h))?i:-1).filter(i=>i>=0);
+  if(!a.length)a=H.map((h,i)=>/nome|agente|l[ií]der|usu[aá]rio/i.test(h)?i:-1).filter(i=>i>=0);
+  return a;
+}
+function ncol(c){ // valores normalizados da coluna (cache)
+  return NCACHE[c]||(NCACHE[c]=R.map(r=>norm(r[c]||'')));
+}
+function nameHit(i,n){
+  for(const c of NC){
+    const v=ncol(c)[i];
+    if(!v)continue;
+    if(NMODE==='eq'?v===n:v.includes(n))return true;
+  }
+  return false;
+}
+function nameMatch(i){
+  if(!NF.length)return true;
+  const ns=NF.map(norm);
+  return ns.some(n=>nameHit(i,n));
+}
+function saveNames(){LS.set('int_names',NF);LS.set('int_nmode',NMODE);LS.set('int_ncols',NC)}
+function addNames(txt){
+  const parts=String(txt).split(/[\n\r,;]+/).map(s=>s.trim()).filter(Boolean);
+  let add=false;
+  for(const p of parts){
+    if(NF.some(x=>norm(x)===norm(p)))continue;
+    NF.push(p);add=true;
+  }
+  if(add){saveNames();drawChips();render()}
+}
+function drawChips(){
+  const box=$('#chips');
+  box.innerHTML=NF.map((n,i)=>{
+    const nn=norm(n);let cnt=0;
+    if(R.length)for(let k=0;k<R.length;k++)if(nameHit(k,nn))cnt++;
+    return `<span class="chip ${cnt?'':'zero'}" title="${cnt} interações com este nome"><span>${esc(n)}</span><em>${cnt}</em><button data-i="${i}" title="Remover">✕</button></span>`;
+  }).join('');
+}
+function drawNameCols(){
+  $('#ncl').innerHTML=H.map((h,i)=>`<label title="${esc(h)}"><input type="checkbox" data-c="${i}" ${NC.includes(i)?'checked':''}> ${esc(h)}</label>`).join('');
+}
+function drawNameList(){
+  const s=new Set();
+  for(const c of NC){for(const r of R){const v=(r[c]||'').trim();if(v)s.add(v);if(s.size>800)break}}
+  $('#nameList').innerHTML=[...s].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(v=>`<option value="${esc(v)}">`).join('');
+}
+$('#nin').onkeydown=e=>{
+  if(e.key==='Enter'||e.key===';'){e.preventDefault();addNames(e.target.value);e.target.value=''}
+  else if(e.key==='Backspace'&&!e.target.value&&NF.length){NF.pop();saveNames();drawChips();render()}
+};
+$('#nin').onpaste=e=>{
+  const t=(e.clipboardData||window.clipboardData).getData('text');
+  if(/[\n\r,;]/.test(t)){e.preventDefault();addNames(t)}
+};
+$('#nin').oninput=e=>{ // escolha de sugestão da lista (datalist)
+  if(e.inputType==='insertReplacementText'){addNames(e.target.value);e.target.value=''}
+};
+$('#nAdd').onclick=()=>{addNames($('#nin').value);$('#nin').value='';$('#nin').focus()};
+$('#nClr').onclick=()=>{NF=[];saveNames();drawChips();render()};
+$('#nmode').onchange=e=>{NMODE=e.target.value;saveNames();drawChips();render()};
+$('#chips').onclick=e=>{
+  const b=e.target.closest('button[data-i]');if(!b)return;
+  NF.splice(+b.dataset.i,1);saveNames();drawChips();render();
+};
+$('#ncl').onchange=e=>{
+  const c=+e.target.dataset.c;
+  NC=e.target.checked?[...NC,c].sort((a,b)=>a-b):NC.filter(x=>x!==c);
+  saveNames();drawNameList();drawChips();render();
+};
+$('#ncAll').onclick=()=>{NC=H.map((_,i)=>i).filter(i=>i>0);saveNames();drawNameCols();drawNameList();drawChips();render()};
+$('#ncDef').onclick=()=>{NC=defNameCols();saveNames();drawNameCols();drawNameList();drawChips();render()};
+
+/* ---------- filtros por coluna ---------- */
 const num=x=>parseFloat(String(x).replace('%','').replace(',','.'));
 function uniq(c){
   if(UQ[c])return UQ[c];
@@ -211,10 +320,10 @@ function drawFilters(){
 }
 const saveF=()=>LS.set('int_filters',F);
 $('#addF').onclick=()=>{F.push({c:0,o:'has',v:''});saveF();drawFilters();render()};
-$('#clrF').onclick=()=>{F=[];saveF();$('#q').value='';$('#stf').value='';$('#mf').value='';$('#mst').value='';drawFilters();render()};
+$('#clrF').onclick=()=>{F=[];NF=[];saveNames();saveF();$('#q').value='';$('#stf').value='';$('#mf').value='';$('#mst').value='';drawFilters();drawChips();render()};
 $('#q').oninput=render;$('#stf').onchange=render;$('#mf').onchange=render;$('#mst').onchange=render;
 
-/* ---------- colunas ---------- */
+/* ---------- colunas exibidas ---------- */
 function drawCols(){
   $('#cl').innerHTML=H.map((h,i)=>`<label title="${esc(h)}"><input type="checkbox" data-c="${i}" ${VIS.includes(i)?'checked':''}> ${esc(h)}</label>`).join('');
 }
@@ -232,12 +341,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function filtered(){
   const q=$('#q').value.trim().toLowerCase(),sf=$('#stf').value,mf=$('#mf').value,ms=$('#mst').value;
   const act=F.filter(f=>['filled','empty'].includes(f.o)||(f.v||'')!=='');
+  const ns=NF.map(norm);
   const out=[];
   R.forEach((r,i)=>{
     const s=ST[r[0]];
     if(sf==='ok'&&s!=='ok')return;
     if(sf==='nok'&&s!=='nok')return;
     if(sf==='p'&&s)return;
+    if(ns.length&&!ns.some(n=>nameHit(i,n)))return;
     if(ms){const id=r[0],ls=mf===''?[0,1,2,3,4,5,6,7]:[+mf];
       if(!ls.some(m=>{const x=(MV[id]||{})[m]||'';return ms==='ia'?mstat(i,m)[0]>0:ms==='p'?!x:x===ms}))return}
     if(q&&!r.some(v=>v.toLowerCase().includes(q)))return;
@@ -286,6 +397,7 @@ function stats(){
   let ok=0,no=0;for(const i of LIST){const s=ST[R[i][0]];if(s==='ok')ok++;else if(s==='nok')no++}
   let tok=0,tno=0;for(const r of R){const s=ST[r[0]];if(s==='ok')tok++;else if(s==='nok')tno++}
   $('#stats').innerHTML=`<span>Total: <b>${R.length}</b></span><span>Filtrados: <b>${LIST.length}</b></span>`+
+    (NF.length?`<span>Nomes: <b>${NF.length}</b></span>`:'')+
     `<span>OK (filtro): <b style="color:var(--ok)">${ok}</b></span><span>Não OK (filtro): <b style="color:var(--no)">${no}</b></span>`+
     `<span>Pendentes (filtro): <b>${LIST.length-ok-no}</b></span><span class="mut">Geral: ${tok} OK · ${tno} não OK · ${R.length-tok-tno} pendentes</span>`;
 }
@@ -337,6 +449,7 @@ $('#fileBk').onchange=e=>{
 };
 
 /* ---------- início: reabre a planilha salva no navegador ---------- */
+drawChips();
 dbGet('data').then(d=>{if(d&&d.H)setData(d,false)}).catch(()=>{});
 </script>
 </body>

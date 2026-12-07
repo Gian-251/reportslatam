@@ -28,6 +28,9 @@ th,td{padding:6px 10px;border-bottom:1px solid var(--bd);text-align:left;vertica
 th{position:sticky;top:0;background:var(--card);z-index:1;white-space:nowrap}
 td.id{font-family:ui-monospace,Menlo,monospace;font-size:12px;cursor:pointer;word-break:break-all;min-width:260px}
 td.id:hover{color:var(--ac)}
+td.id{min-width:340px}
+button.cp{margin-left:8px;padding:1px 8px;font-size:12px;font-family:system-ui,sans-serif}
+button.cp.done{background:var(--ok);border-color:var(--ok);color:#fff}
 td.c{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb{display:flex;gap:4px}
 .sb button{padding:3px 9px;font-weight:600}
@@ -276,6 +279,7 @@ $('#ncAll').onclick=()=>{NC=H.map((_,i)=>i).filter(i=>i>0);saveNames();drawNameC
 $('#ncDef').onclick=()=>{NC=defNameCols();saveNames();drawNameCols();drawNameList();drawChips();render()};
 
 /* ---------- filtros por coluna ---------- */
+const sid=id=>String(id).split('_')[0].trim(); // ID usado na monitoria (antes do "_")
 const num=x=>parseFloat(String(x).replace('%','').replace(',','.'));
 function uniq(c){
   if(UQ[c])return UQ[c];
@@ -363,7 +367,7 @@ function render(){
   let html='';
   for(const i of LIST){
     const r=R[i],id=r[0],s=ST[id]||'';
-    html+=`<tr data-i="${i}" class="${s?'s-'+s:''}"><td><div class="sb"><button class="ok ${s==='ok'?'on':''}" data-a="ok" title="OK">OK</button><button class="no ${s==='nok'?'on':''}" data-a="nok" title="Não OK">✖</button></div></td><td class="id" data-a="det">${esc(id)}</td><td class="mm">${chips(i)}</td>`+
+    html+=`<tr data-i="${i}" class="${s?'s-'+s:''}"><td><div class="sb"><button class="ok ${s==='ok'?'on':''}" data-a="ok" title="OK">OK</button><button class="no ${s==='nok'?'on':''}" data-a="nok" title="Não OK">✖</button></div></td><td class="id" data-a="det" title="ID completo: ${esc(id)}"><span>${esc(sid(id))}</span><button class="cp" data-a="cp" title="Copiar ID">Copiar</button></td><td class="mm">${chips(i)}</td>`+
       VIS.map(c=>`<td class="c" title="${esc(r[c])}">${esc(r[c])}</td>`).join('')+'</tr>';
     if(OPEN.has(i))html+=detRow(i);
   }
@@ -406,6 +410,13 @@ $('#tb').onclick=e=>{
   if(mb){const t=mb.closest('tr');cycleM(+(t.dataset.i??t.dataset.d),+mb.dataset.m,mb.dataset.v);return}
   const tr=e.target.closest('tr[data-i]');if(!tr)return;
   const i=+tr.dataset.i,id=R[i][0],a=e.target.closest('[data-a]')?.dataset.a;
+  if(a==='cp'){
+    const b=e.target.closest('button.cp'),t=sid(id);
+    const ok=()=>{b.textContent='Copiado ✓';b.classList.add('done');setTimeout(()=>{b.textContent='Copiar';b.classList.remove('done')},1200)};
+    const fb=()=>{const x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(_){prompt('Copie o ID:',t)}x.remove()};
+    (navigator.clipboard?navigator.clipboard.writeText(t).then(ok,fb):fb());
+    return;
+  }
   if(a==='det'){
     if(OPEN.has(i)){OPEN.delete(i);tr.nextElementSibling?.dataset.d==i&&tr.nextElementSibling.remove()}
     else{OPEN.add(i);tr.insertAdjacentHTML('afterend',detRow(i))}
@@ -429,7 +440,7 @@ function bulk(v){
 }
 $('#bOk').onclick=()=>bulk('ok');$('#bNo').onclick=()=>bulk('nok');$('#bClr').onclick=()=>bulk('');
 $('#bCopy').onclick=async()=>{
-  const t=LIST.map(i=>R[i][0]).join('\n');
+  const t=LIST.map(i=>sid(R[i][0])).join('\n');
   try{await navigator.clipboard.writeText(t);alert(LIST.length+' IDs copiados.')}catch(e){prompt('Copie os IDs:',t)}
 };
 $('#bXlsx').onclick=()=>{

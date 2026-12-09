@@ -159,8 +159,10 @@
                 <h1>Painel de Qualidade LATAM</h1>
                 <p>Monitoramento de agentes e supervisores</p>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <label for="month" class="form-label mb-0">Mês de referência:</label>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <button class="btn btn-light btn-sm" type="button" onclick="exportAll()"><i class="bi bi-box-arrow-down" aria-hidden="true"></i> Exportar tudo</button>
+                <button class="btn btn-light btn-sm" type="button" onclick="importAll()"><i class="bi bi-box-arrow-in-up" aria-hidden="true"></i> Importar tudo</button>
+                <label for="month" class="form-label mb-0 ms-2">Mês de referência:</label>
                 <input class="form-control" id="month" type="month" value="2026-11" style="width: 160px">
             </div>
         </header>
@@ -178,6 +180,7 @@
                         <option value="qa">QA (%)</option>
                     </select>
                     <button class="btn btn-outline-secondary" type="button" onclick="exportCSV('agents')"><i class="bi bi-download" aria-hidden="true"></i> Exportar agentes CSV</button>
+                    <button class="btn btn-outline-secondary" type="button" onclick="importCSV('agents')"><i class="bi bi-upload" aria-hidden="true"></i> Importar agentes CSV</button>
                 </div>
                 <div class="table-wrap"><table class="table table-bordered table-sm mb-0" id="agentTable"></table></div>
                 <p class="note">Edite os campos diretamente na tabela. As alterações são salvas automaticamente no navegador. Use “Status” e “Observação” para registrar férias, transferência, pedido de demissão etc.</p>
@@ -189,6 +192,8 @@
             <div id="supSections"></div>
 
             <div class="toolbar">
+                <button class="btn btn-latam" type="button" onclick="exportAll()"><i class="bi bi-box-arrow-down" aria-hidden="true"></i> Exportar tudo</button>
+                <button class="btn btn-latam" type="button" onclick="importAll()"><i class="bi bi-box-arrow-in-up" aria-hidden="true"></i> Importar tudo</button>
                 <button class="btn btn-outline-secondary" type="button" onclick="resetData()"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restaurar dados de exemplo</button>
                 <button class="btn btn-outline-danger" type="button" onclick="clearData()"><i class="bi bi-trash3" aria-hidden="true"></i> Limpar todos os dados</button>
             </div>
@@ -467,6 +472,7 @@
                     <div class="toolbar">
                         <button class="btn btn-latam" type="button" onclick="addSupervisor()"><i class="bi bi-person-plus" aria-hidden="true"></i> Adicionar supervisor</button>
                         <button class="btn btn-outline-secondary" type="button" onclick="exportCSV('sup-${k}')"><i class="bi bi-download" aria-hidden="true"></i> Exportar ${cfg.label} CSV</button>
+                        <button class="btn btn-outline-secondary" type="button" onclick="importCSV('sup-${k}')"><i class="bi bi-upload" aria-hidden="true"></i> Importar ${cfg.label} CSV</button>
                     </div>
                     <div class="table-wrap"><table class="table table-bordered table-sm mb-0" id="supTable_${k}"></table></div>
                     <p class="note">${cfg.higherIsBetter ? 'Quanto maior, melhor.' : 'Quanto menor, melhor.'} “Média semanal” é a média da 1ª à 4ª semana; “Δ Mês − Média” compara o resultado mensal com essa média. Status e observação valem para as quatro tabelas.</p>
@@ -719,6 +725,155 @@
             link.click();
             URL.revokeObjectURL(link.href);
             showToast('CSV exportado com sucesso');
+        }
+
+        /* ===== Importação CSV (mesmo formato da exportação) ===== */
+
+        // Abre o seletor de arquivo e entrega o texto lido ao callback
+        function pickFile(accept, onText) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = accept;
+            input.onchange = () => {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => onText(String(reader.result || ''), file);
+                reader.onerror = () => showToast('Não foi possível ler o arquivo');
+                reader.readAsText(file, 'UTF-8');
+            };
+            input.click();
+        }
+
+        // Leitor de CSV: aceita ; ou , como separador, aspas duplas e BOM
+        function parseCSV(text) {
+            text = text.replace(/^\ufeff/, '');
+            const firstLine = text.split(/\r?\n/)[0] || '';
+            const delim = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+            const rows = [];
+            let row = [], cell = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (text[i + 1] === '"') { cell += '"'; i++; } else { inQuotes = false; }
+                    } else { cell += ch; }
+                } else if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === delim) {
+                    row.push(cell); cell = '';
+                } else if (ch === '\n' || ch === '\r') {
+                    if (ch === '\r' && text[i + 1] === '\n') i++;
+                    row.push(cell); cell = '';
+                    rows.push(row); row = [];
+                } else {
+                    cell += ch;
+                }
+            }
+            if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+            return rows.filter(r => r.some(c => String(c).trim() !== ''));
+        }
+
+        function toNum(v) {
+            const n = Number(String(v ?? '').trim().replace(',', '.'));
+            return isNaN(n) ? 0 : n;
+        }
+
+        // Aceita o texto exportado ("Pediu demissão") ou a chave interna ("demissao")
+        function statusKey(v) {
+            const t = String(v ?? '').trim().toLowerCase();
+            const found = Object.entries(STATUS).find(([k, l]) => k === t || l.toLowerCase() === t);
+            return found ? found[0] : 'ativo';
+        }
+
+        function importCSV(type) {
+            pickFile('.csv,text/csv', text => {
+                const rows = parseCSV(text);
+                if (rows.length < 2) { showToast('Arquivo vazio ou sem dados'); return; }
+                const header = rows[0].map(h => h.trim().toLowerCase());
+                const col = name => header.indexOf(name);
+                if (col('name') < 0) { showToast('CSV inválido: coluna "name" não encontrada'); return; }
+                const get = (r, name) => (col(name) >= 0 ? r[col(name)] : undefined);
+                let added = 0, updated = 0;
+
+                if (type === 'agents') {
+                    const numKeys = ['nps1', 'fcr1', 'tmo1', 'qa1', 'nps2', 'fcr2', 'tmo2', 'qa2'];
+                    rows.slice(1).forEach(r => {
+                        const name = String(get(r, 'name') ?? '').trim();
+                        if (!name) return;
+                        let agent = agents.find(a => String(a.name).trim().toLowerCase() === name.toLowerCase());
+                        if (agent) { updated++; } else {
+                            agent = { name, status: 'ativo', obs: '', nps1: 0, nps2: 0, fcr1: 0, fcr2: 0, tmo1: 0, tmo2: 0, qa1: 0, qa2: 0 };
+                            agents.push(agent); added++;
+                        }
+                        if (col('status') >= 0) agent.status = statusKey(get(r, 'status'));
+                        if (col('obs') >= 0) agent.obs = String(get(r, 'obs') ?? '');
+                        numKeys.forEach(key => { if (col(key) >= 0) agent[key] = toNum(get(r, key)); });
+                    });
+                    saveData();
+                    renderAgents();
+                    updateAgentChart();
+                } else {
+                    const k = type.replace('sup-', '');
+                    rows.slice(1).forEach(r => {
+                        const name = String(get(r, 'name') ?? '').trim();
+                        const bp = String(get(r, 'bp') ?? '').trim();
+                        if (!name && !bp) return;
+                        // Procura primeiro pelo BP; sem BP, pelo nome
+                        let s = supervisors.find(x => (bp && String(x.bp).trim() === bp) || (!bp && String(x.name).trim().toLowerCase() === name.toLowerCase()));
+                        if (s) { updated++; } else {
+                            s = { bp, name, sag: '', local: '', status: 'ativo', obs: '', chartVisible: true, nps: emptyInd(), fcr: emptyInd(), tmo: emptyInd(), qa: emptyInd() };
+                            supervisors.push(s); added++;
+                        }
+                        ['bp', 'name', 'sag', 'local', 'obs'].forEach(f => { if (col(f) >= 0) s[f] = String(get(r, f) ?? '').trim(); });
+                        if (col('status') >= 0) s.status = statusKey(get(r, 'status'));
+                        [...WEEKS, 'month'].forEach(f => { if (col(f) >= 0) s[k][f] = toNum(get(r, f)); });
+                    });
+                    saveData();
+                    renderSup();
+                    updateAllSupCharts();
+                }
+                showToast(`Importação concluída: ${updated} atualizado(s), ${added} novo(s)`);
+            });
+        }
+
+        /* ===== Exportar tudo / Importar tudo (um único arquivo JSON) ===== */
+        function exportAll() {
+            const data = {
+                app: 'painel-qualidade-latam',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                month: document.getElementById('month').value,
+                agents,
+                supervisors
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'painel_qualidade_completo.json';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            showToast('Todos os dados foram exportados');
+        }
+
+        function importAll() {
+            pickFile('.json,application/json', text => {
+                let data;
+                try { data = JSON.parse(text); } catch (error) { showToast('Arquivo inválido (JSON)'); return; }
+                if (!data || !Array.isArray(data.agents) || !Array.isArray(data.supervisors)) {
+                    showToast('Arquivo não corresponde ao painel de qualidade');
+                    return;
+                }
+                if (!confirm('Importar tudo vai substituir os dados atuais de agentes e supervisores. Deseja continuar?')) return;
+                agents = data.agents.map(a => ({
+                    name: '', status: 'ativo', obs: '', nps1: 0, nps2: 0, fcr1: 0, fcr2: 0, tmo1: 0, tmo2: 0, qa1: 0, qa2: 0, ...a
+                }));
+                supervisors = normalizeSup(data.supervisors);
+                if (data.month) document.getElementById('month').value = data.month;
+                saveData();
+                refreshAll();
+                showToast('Todos os dados foram importados');
+            });
         }
 
         function refreshAll() {

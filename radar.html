@@ -197,6 +197,12 @@
 
   <div class="flex flex-wrap justify-end gap-2 mb-3" role="toolbar" aria-label="Controles do relatório" data-html2canvas-ignore>
     <button id="downloadJpg" type="button" class="bg-slate-700 text-white px-3 py-2 rounded text-xs font-semibold hover:bg-slate-600">Baixar JPG</button>
+    <button id="exportAll" type="button" class="bg-blue-900 text-white px-3 py-2 rounded text-xs font-semibold hover:bg-blue-800">Exportar tudo</button>
+    <button id="importAll" type="button" class="bg-blue-900 text-white px-3 py-2 rounded text-xs font-semibold hover:bg-blue-800">Importar tudo</button>
+    <button id="exportOffenders" type="button" class="bg-white text-slate-700 border border-slate-300 px-3 py-2 rounded text-xs font-semibold hover:bg-slate-50">Exportar ofensores CSV</button>
+    <button id="importOffenders" type="button" class="bg-white text-slate-700 border border-slate-300 px-3 py-2 rounded text-xs font-semibold hover:bg-slate-50">Importar ofensores CSV</button>
+    <button id="exportInvestigations" type="button" class="bg-white text-slate-700 border border-slate-300 px-3 py-2 rounded text-xs font-semibold hover:bg-slate-50">Exportar investigações CSV</button>
+    <button id="importInvestigations" type="button" class="bg-white text-slate-700 border border-slate-300 px-3 py-2 rounded text-xs font-semibold hover:bg-slate-50">Importar investigações CSV</button>
     <button id="editToggle" type="button" class="bg-blue-900 text-white px-3 py-2 rounded text-xs font-semibold hover:bg-blue-800" aria-pressed="false">Editar dados</button>
     <button id="saveData" type="button" class="bg-emerald-700 text-white px-3 py-2 rounded text-xs font-semibold hover:bg-emerald-600">Salvar</button>
     <button id="resetData" type="button" class="bg-white text-slate-700 border border-slate-300 px-3 py-2 rounded text-xs font-semibold hover:bg-slate-50">Restaurar original</button>
@@ -796,20 +802,25 @@
         element.dataset.editKey = String(index);
       });
 
+      // Reúne todos os dados editáveis da página (usado ao salvar e ao exportar tudo)
+      function collectData() {
+        const values = editableLeaves.map((element) => element.textContent);
+        const offenders = Array.from(offenderRowsBody.rows, (row) => ({
+          name: row.cells[0].textContent.trim(),
+          count: row.cells[1].textContent.trim(),
+          percentage: row.querySelector('[data-offender-percentage]').dataset.validPercentage
+        }));
+        const investigations = Array.from(investigationRowsBody.rows, readInvestigationRow);
+        const offenderPercentages = offenders.map((row) => row.percentage);
+        return {
+          values, sparklineSeries, offenderPercentages, offenders, investigations,
+          richText: Object.fromEntries(richEditors.map((editor) => [editor.dataset.richEditor, editor.innerHTML]))
+        };
+      }
+
       function saveData() {
         try {
-          const values = editableLeaves.map((element) => element.textContent);
-          const offenders = Array.from(offenderRowsBody.rows, (row) => ({
-            name: row.cells[0].textContent.trim(),
-            count: row.cells[1].textContent.trim(),
-            percentage: row.querySelector('[data-offender-percentage]').dataset.validPercentage
-          }));
-          const investigations = Array.from(investigationRowsBody.rows, readInvestigationRow);
-          const offenderPercentages = offenders.map((row) => row.percentage);
-          localStorage.setItem(storageKey, JSON.stringify({
-            values, sparklineSeries, offenderPercentages, offenders, investigations,
-            richText: Object.fromEntries(richEditors.map((editor) => [editor.dataset.richEditor, editor.innerHTML]))
-          }));
+          localStorage.setItem(storageKey, JSON.stringify(collectData()));
           saveStatus.textContent = 'Alterações salvas neste navegador';
         } catch (error) {
           saveStatus.textContent = 'Não foi possível salvar neste navegador';
@@ -1278,6 +1289,199 @@
           drawSparkline(canvasId, sparklineSeries[canvasId], '#2563eb');
         });
       }
+
+      /* ===== Exportar / importar (CSV das tabelas e JSON com tudo) ===== */
+
+      function downloadFile(fileName, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }
+
+      // Abre o seletor de arquivo e entrega o texto lido ao callback
+      function pickFile(accept, onText) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = accept;
+        input.onchange = () => {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => onText(String(reader.result || ''));
+          reader.onerror = () => { saveStatus.textContent = 'Não foi possível ler o arquivo'; };
+          reader.readAsText(file, 'UTF-8');
+        };
+        input.click();
+      }
+
+      function toCSV(header, rows) {
+        const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        return '\ufeff' + [header, ...rows].map((row) => row.map(cell).join(';')).join('\n');
+      }
+
+      // Leitor de CSV: aceita ; ou , como separador, aspas duplas e BOM
+      function parseCSV(text) {
+        text = text.replace(/^\ufeff/, '');
+        const firstLine = text.split(/\r?\n/)[0] || '';
+        const delim = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+        const rows = [];
+        let row = [], cell = '', inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { cell += '"'; i++; } else { inQuotes = false; }
+            } else { cell += ch; }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(cell); cell = '';
+          } else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            row.push(cell); cell = '';
+            rows.push(row); row = [];
+          } else {
+            cell += ch;
+          }
+        }
+        if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+        return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+      }
+
+      // Lê um CSV e devolve { header, get(linha, coluna) } ou null se estiver vazio
+      function readTable(text) {
+        const rows = parseCSV(text);
+        if (rows.length < 2) return null;
+        const header = rows[0].map((h) => h.trim().toLowerCase());
+        return {
+          rows: rows.slice(1),
+          has: (name) => header.indexOf(name) >= 0,
+          get: (row, name) => (header.indexOf(name) >= 0 ? String(row[header.indexOf(name)] ?? '').trim() : '')
+        };
+      }
+
+      function afterImport(message) {
+        updateCharts();
+        saveData();
+        saveStatus.textContent = message;
+      }
+
+      // --- Ofensores ---
+      document.getElementById('exportOffenders').addEventListener('click', () => {
+        const rows = Array.from(offenderRowsBody.rows, (row) => [
+          row.cells[0].textContent.trim(),
+          row.cells[1].textContent.trim(),
+          row.querySelector('[data-offender-percentage]').dataset.validPercentage
+        ]);
+        downloadFile('ofensores_radar.csv', toCSV(['ofensor', 'qtd', 'impacto_percentual'], rows), 'text/csv;charset=utf-8;');
+        saveStatus.textContent = 'CSV de ofensores exportado';
+      });
+
+      document.getElementById('importOffenders').addEventListener('click', () => {
+        pickFile('.csv,text/csv', (text) => {
+          const table = readTable(text);
+          if (!table || !table.has('ofensor')) {
+            saveStatus.textContent = 'CSV inválido: coluna "ofensor" não encontrada';
+            return;
+          }
+          const offenders = table.rows
+            .map((row) => ({
+              name: table.get(row, 'ofensor'),
+              count: table.get(row, 'qtd') || '0',
+              percentage: table.get(row, 'impacto_percentual') || '0'
+            }))
+            .filter((item) => item.name);
+          if (!offenders.length) { saveStatus.textContent = 'Nenhum ofensor encontrado no arquivo'; return; }
+          if (!window.confirm('A tabela de ofensores será substituída pelo conteúdo do CSV. Continuar?')) return;
+          renderOffenderRows(offenders);
+          afterImport(`${offenders.length} ofensor(es) importado(s)`);
+        });
+      });
+
+      // --- Priorização de investigação ---
+      document.getElementById('exportInvestigations').addEventListener('click', () => {
+        const rows = Array.from(investigationRowsBody.rows, (row) => {
+          const v = readInvestigationRow(row);
+          return [v[0], v[1] === '-' ? '' : v[1], v[2] === '-' ? '' : v[2], v[3] === '-' ? '' : v[3], v[4] === '-' ? '' : v[4], v[5], v[6], priorityLabels[v[7]] || ''];
+        });
+        downloadFile('investigacoes_radar.csv',
+          toCSV(['colaborador', 'nps_ia', 'pesq', 'nps_latam', 'dif', 'motivo', 'classificacao', 'prioridade'], rows),
+          'text/csv;charset=utf-8;');
+        saveStatus.textContent = 'CSV de investigações exportado';
+      });
+
+      document.getElementById('importInvestigations').addEventListener('click', () => {
+        pickFile('.csv,text/csv', (text) => {
+          const table = readTable(text);
+          if (!table || !table.has('colaborador')) {
+            saveStatus.textContent = 'CSV inválido: coluna "colaborador" não encontrada';
+            return;
+          }
+          const investigations = table.rows
+            .filter((row) => table.get(row, 'colaborador'))
+            .map((row) => [
+              table.get(row, 'colaborador'),
+              table.get(row, 'nps_ia') || '-',
+              table.get(row, 'pesq') || '-',
+              table.get(row, 'nps_latam') || '-',
+              '-', // "Dif." é calculada pela página
+              table.get(row, 'motivo'),
+              table.get(row, 'classificacao'),
+              table.get(row, 'prioridade') || '-'
+            ]);
+          if (!investigations.length) { saveStatus.textContent = 'Nenhuma investigação encontrada no arquivo'; return; }
+          if (!window.confirm('A tabela de priorização será substituída pelo conteúdo do CSV. Continuar?')) return;
+          renderInvestigationRows(investigations);
+          afterImport(`${investigations.length} investigação(ões) importada(s)`);
+        });
+      });
+
+      // --- Exportar tudo / Importar tudo (um único arquivo JSON) ---
+      document.getElementById('exportAll').addEventListener('click', () => {
+        const data = { app: 'radar-oportunidades', version: 1, exportedAt: new Date().toISOString(), ...collectData() };
+        downloadFile('radar_oportunidades_completo.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8;');
+        saveStatus.textContent = 'Todos os dados foram exportados';
+      });
+
+      document.getElementById('importAll').addEventListener('click', () => {
+        pickFile('.json,application/json', (text) => {
+          let data;
+          try { data = JSON.parse(text); } catch (error) { saveStatus.textContent = 'Arquivo inválido (JSON)'; return; }
+          if (!data || !Array.isArray(data.values)) {
+            saveStatus.textContent = 'Arquivo não corresponde ao Radar de Oportunidades';
+            return;
+          }
+          if (!window.confirm('Importar tudo vai substituir todos os dados atuais da página. Deseja continuar?')) return;
+
+          if (data.richText && typeof data.richText === 'object') {
+            richEditors.forEach((editor) => {
+              const html = data.richText[editor.dataset.richEditor];
+              if (typeof html === 'string') editor.innerHTML = html;
+            });
+          }
+          editableLeaves.forEach((element, index) => {
+            if (typeof data.values[index] === 'string') element.textContent = data.values[index];
+          });
+          Object.keys(sparklineSeries).forEach((id) => {
+            const points = data.sparklineSeries?.[id];
+            if (Array.isArray(points) && points.length >= 2 && points.every(Number.isFinite)) sparklineSeries[id] = points;
+          });
+          if (Array.isArray(data.offenders)) {
+            renderOffenderRows(data.offenders
+              .filter((row) => row && typeof row.name === 'string' && typeof row.count === 'string')
+              .map((row) => ({ name: row.name, count: row.count, percentage: typeof row.percentage === 'string' ? row.percentage : '0' })));
+          }
+          if (Array.isArray(data.investigations)) {
+            renderInvestigationRows(data.investigations
+              .filter((row) => Array.isArray(row) && row.length === 8 && row.every((value) => typeof value === 'string')));
+          }
+          syncSeriesInputs();
+          afterImport('Todos os dados foram importados');
+        });
+      });
 
       updateCharts();
     });

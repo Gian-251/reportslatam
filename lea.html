@@ -463,5 +463,10 @@ $('#fileBk').onchange=e=>{
 drawChips();
 dbGet('data').then(d=>{if(d&&d.H)setData(d,false)}).catch(()=>{});
 </script>
+    <script type="module" src="auth-guard.js"></script>
+    <script type="module" src="config.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="monitoria-service.js"></script>
+    <script type="module" src="auto-save.js"></script>
 </body>
 </html>

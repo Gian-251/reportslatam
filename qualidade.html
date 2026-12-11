@@ -160,6 +160,7 @@
                 <p>Monitoramento de agentes e supervisores</p>
             </div>
             <div class="d-flex align-items-center flex-wrap gap-2">
+                <button class="btn btn-light btn-sm" type="button" onclick="window.__syncQualidadeNow && window.__syncQualidadeNow()"><i class="bi bi-database-down" aria-hidden="true"></i> 💾 Salvar no banco</button>
                 <button class="btn btn-light btn-sm" type="button" onclick="exportAll()"><i class="bi bi-box-arrow-down" aria-hidden="true"></i> Exportar tudo</button>
                 <button class="btn btn-light btn-sm" type="button" onclick="importAll()"><i class="bi bi-box-arrow-in-up" aria-hidden="true"></i> Importar tudo</button>
                 <label for="month" class="form-label mb-0 ms-2">Mês de referência:</label>
@@ -434,6 +435,10 @@
             } catch (error) {
                 console.error('Erro ao salvar no localStorage', error);
                 showToast('Não foi possível salvar neste navegador');
+            }
+            // Sincroniza com o Supabase (por usuário) - assíncrono, sem travar a UI
+            if (window.__syncQualidade) {
+                try { window.__syncQualidade(); } catch (e) { console.error('Erro ao sincronizar com Supabase:', e); }
             }
         }
 
@@ -903,6 +908,222 @@
         document.getElementById('agentStatusLegend').innerHTML = statusLegend();
         buildSupSections();
         refreshAll();
+
+        // Expõe o estado para sincronizar com o Supabase (por usuário)
+        window.__qaState = {
+            getData: () => ({
+                month: document.getElementById('month').value,
+                agents,
+                supervisors
+            }),
+            setData: (data) => {
+                if (data && Array.isArray(data.agents)) agents = data.agents.map(a => ({ qa1: 0, qa2: 0, status: 'ativo', obs: '', ...a }));
+                if (data && Array.isArray(data.supervisors)) supervisors = normalizeSup(data.supervisors);
+                if (data && data.month) document.getElementById('month').value = data.month;
+                refreshAll();
+            }
+        };
+    </script>
+    <script type="module" src="config.js"></script>
+    <script type="module" src="auth.js"></script>
+    <script type="module" src="monitoria-service.js"></script>
+    <script type="module" src="auto-save.js"></script>
+    <script type="module" src="paineis-service.js"></script>
+
+    <script type="module">
+        import { getSession, signIn, signOut, signInWithGoogle } from './auth.js';
+        import { initAutoSave } from './auto-save.js';
+        import { savePainelQualidade, loadPainelQualidade } from './paineis-service.js';
+
+        const user = await getSession();
+
+        // Se o usuário logou (inclusive via Google) com e-mail fora dos domínios permitidos, desloga
+        if (user && !(user.email.endsWith('@konecta.com') ||
+                user.email.endsWith('@latam.com') ||
+                user.email.endsWith('@outsourcing-account.com'))) {
+            await signOut();
+        }
+
+        if (!user || !(user.email.endsWith('@konecta.com') ||
+                user.email.endsWith('@latam.com') ||
+                user.email.endsWith('@outsourcing-account.com'))) {
+            // Tela de login minimalista (identidade própria da Qualidade LATAM)
+            document.body.innerHTML = `
+                <div class="login-card">
+                    <div class="login-header">
+                        <h2>🔐 Login - Qualidade LATAM</h2>
+                        <p>Acesso restrito a monitores e gestores</p>
+                    </div>
+                    <form id="loginForm">
+                        <div class="input-group">
+                            <label for="loginEmail">E-mail institucional</label>
+                            <input type="email" id="loginEmail" placeholder="seu.nome@konecta.com" required>
+                            <small class="dominio-hint">Domínios aceitos: @konecta.com · @latam.com · @outsourcing-account.com</small>
+                        </div>
+                        <div class="input-group">
+                            <label for="loginSenha">Senha</label>
+                            <input type="password" id="loginSenha" placeholder="Sua senha" required>
+                        </div>
+                        <button type="submit" class="btn-login">Entrar</button>
+                        <div class="divider">ou</div>
+                        <button type="button" id="btnGoogleLogin" class="btn-google">
+                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                            </svg>
+                            Entrar com Google
+                        </button>
+                        <p id="msgErro" style="color:#b00000;display:none;margin-top:10px">E-mail ou senha inválidos</p>
+                    </form>
+                </div>
+                <style>
+                    .login-card {
+                        max-width: 400px; margin: 10vh auto; padding: 30px;
+                        background: #fff; border: 1px solid #d9dde3; border-radius: 12px;
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.1); font-family: Arial, sans-serif;
+                    }
+                    .login-header h2 { margin: 0 0 8px; color: #0b2850; }
+                    .login-header p { margin: 0 0 20px; color: #667085; font-size: 14px; }
+                    .input-group { margin-bottom: 16px; }
+                    .input-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #1b1f24; font-size: 13px; }
+                    .input-group input { width: 100%; padding: 10px; border: 1px solid #e1e4e8; border-radius: 7px; font: inherit; box-sizing: border-box; }
+                    .input-group input:focus { outline: 2px solid #2f5bea; border-color: #2f5bea; }
+                    .dominio-hint { display: block; margin-top: 4px; font-size: 11px; color: #667085; }
+                    .btn-login { width: 100%; padding: 10px; background: #2f5bea; color: #fff; border: none; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 15px; }
+                    .btn-login:hover { background: #1e45a8; }
+                    .btn-google {
+                        width: 100%; padding: 10px; background: #fff; color: #333;
+                        border: 1px solid #e1e4e8; border-radius: 7px; font-weight: 600;
+                        cursor: pointer; font-size: 14px; display: flex; align-items: center;
+                        justify-content: center; gap: 10px; margin-top: 8px;
+                    }
+                    .btn-google:hover { background: #f8f9fa; border-color: #c8cdd4; }
+                    .divider {
+                        display: flex; align-items: center; gap: 10px; margin: 14px 0;
+                        color: #667085; font-size: 12px;
+                    }
+                    .divider::before, .divider::after {
+                        content: ''; flex: 1; height: 1px; background: #e1e4e8;
+                    }
+                    .login-footer { margin-top: 20px; text-align: center; }
+                </style>
+            `;
+
+            document.getElementById('loginForm').onsubmit = async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('loginEmail').value;
+                const senha = document.getElementById('loginSenha').value;
+
+                // Valida se o e-mail pertence aos domínios permitidos
+                const emailValido = email.endsWith('@konecta.com') ||
+                    email.endsWith('@latam.com') ||
+                    email.endsWith('@outsourcing-account.com');
+
+                if (!emailValido) {
+                    document.getElementById('msgErro').textContent = 'E-mail não permitido. Use @konecta.com, @latam.com ou @outsourcing-account.com';
+                    document.getElementById('msgErro').style.display = 'block';
+                    return;
+                }
+
+                const ok = await signIn(email, senha);
+                if (ok) {
+                    // Se veio de outra página (via auth-guard), volta para lá
+                    const params = new URLSearchParams(window.location.search);
+                    const redirect = params.get('redirect');
+                    window.location.href = redirect || 'qualidade.html';
+                } else {
+                    document.getElementById('msgErro').textContent = 'E-mail ou senha inválidos';
+                    document.getElementById('msgErro').style.display = 'block';
+                }
+            };
+
+            document.getElementById('btnGoogleLogin').onclick = async () => {
+                // Preserva o destino original (redirect) ao autenticar com Google
+                const params = new URLSearchParams(window.location.search);
+                const redirect = params.get('redirect') || 'qualidade.html';
+                await signInWithGoogle(window.location.origin + '/' + redirect);
+            };
+        } else {
+            // Usuário autenticado: se veio de outra página via auth-guard, volta para lá
+            const redirectParam = new URLSearchParams(window.location.search).get('redirect');
+            if (redirectParam) {
+                window.location.href = redirectParam;
+            }
+
+            // Usuário autenticado: mostra a aplicação e ativa auto-save
+            document.body.insertAdjacentHTML('afterbegin', `
+                <div class="user-bar" style="
+                    background:#0b2850; color:#fff; padding:10px 20px; display:flex;
+                    justify-content:space-between; align-items:center; font-family:Arial,sans-serif;
+                ">
+                    <span>👤 Logado como: <strong>${user.email}</strong></span>
+                    <button id="btnLogoutApp" style="background:#e31837; color:#fff; border:none; padding:6px 14px; border-radius:6px; cursor:pointer;">Sair</button>
+                </div>
+            `);
+            document.getElementById('btnLogoutApp').onclick = async () => {
+                await signOut();
+                location.reload();
+            };
+
+            // ===== Sincronização com Supabase (por usuário) =====
+            let syncTimer = null;
+
+            // Salva no Supabase com debounce (500ms após a última alteração)
+            window.__syncQualidade = () => {
+                if (!window.__qaState) return;
+                clearTimeout(syncTimer);
+                syncTimer = setTimeout(async () => {
+                    try {
+                        const data = window.__qaState.getData();
+                        await savePainelQualidade(user.id, data);
+                        console.log('Painel de qualidade salvo no Supabase para:', user.email);
+                    } catch (e) {
+                        console.error('Erro ao salvar no Supabase:', e);
+                    }
+                }, 500);
+            };
+
+            // Salva no banco IMEDIATAMENTE (usado pelo botão "Salvar no banco")
+            window.__syncQualidadeNow = async () => {
+                if (!window.__qaState) return;
+                const toast = document.getElementById('toast');
+                try {
+                    const data = window.__qaState.getData();
+                    toast.innerText = 'Salvando no banco...';
+                    toast.classList.add('show');
+                    await savePainelQualidade(user.id, data);
+                    toast.innerText = '✅ Salvo no banco de dados';
+                    console.log('Painel salvo no Supabase (manual) para:', user.email);
+                } catch (e) {
+                    console.error('Erro ao salvar no Supabase:', e);
+                    toast.innerText = '❌ Erro ao salvar no banco';
+                    toast.classList.add('show');
+                }
+            };
+
+            // Carrega os dados salvos do Supabase (se existirem)
+            try {
+                const saved = await loadPainelQualidade(user.id);
+                if (saved && window.__qaState && (saved.agents.length || saved.supervisors.length)) {
+                    window.__qaState.setData(saved);
+                    console.log('Painel de qualidade carregado do Supabase para:', user.email);
+                }
+            } catch (e) {
+                console.error('Erro ao carregar painel do Supabase:', e);
+            }
+
+            // Ativa auto-save na tabela de agentes (qualidade)
+            const tableEl = document.getElementById('agentTable');
+            if (tableEl) {
+                initAutoSave(tableEl, {
+                    userId: user.id,
+                    idField: 'data-id'
+                });
+                console.log('Auto-save ativado para o usuário:', user.email);
+            }
+        }
     </script>
 </body>
 

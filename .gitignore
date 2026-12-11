@@ -1,0 +1,13 @@
+# Pastas de meta-informação do agente de IA (não são necessárias no deploy)
+.agents/
+.aider-desk/
+.clinerules/
+
+# Arquivos locais/auxiliares
+skills-lock.json
+lea
+
+# Dependências e arquivos do sistema
+node_modules/
+.DS_Store
+Thumbs.db

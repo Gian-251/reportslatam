@@ -1,0 +1,36 @@
+/* menu.css — Estilos do menu de navegação compartilhado (menu.js) */
+.app-navbar {
+    background: #0b2850;
+    border-bottom: 3px solid #e31837;
+    box-shadow: 0 3px 12px #102b4520;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+.app-navbar .navbar-brand,
+.app-navbar .nav-link {
+    color: #fff;
+}
+.app-navbar .nav-link {
+    border-radius: 6px;
+    padding: 9px 13px;
+    transition: background-color .18s ease, color .18s ease;
+}
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link.active {
+    background: #ffffff1a;
+    color: #fff;
+}
+.app-navbar .nav-link i {
+    margin-right: 6px;
+}
+.app-navbar .navbar-toggler {
+    align-items: center;
+    border-color: #ffffff80;
+    color: #fff;
+    display: inline-flex;
+    gap: 7px;
+}
+.app-navbar .navbar-toggler:focus {
+    box-shadow: 0 0 0 .2rem #ffffff55;
+}

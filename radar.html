@@ -797,8 +797,10 @@
         }));
         const investigations = Array.from(investigationRowsBody.rows, readInvestigationRow);
         const offenderPercentages = offenders.map((row) => row.percentage);
+        const extraBlocksData = extraBlocks.map((b) => (b.getRows ? b.getRows() : []));
         return {
           values, sparklineSeries, offenderPercentages, offenders, investigations,
+          extraBlocks: extraBlocksData,
           richText: Object.fromEntries(richEditors.map((editor) => [editor.dataset.richEditor, editor.innerHTML]))
         };
       }
@@ -903,6 +905,13 @@
             const investigations = savedData.investigations
               .filter((row) => Array.isArray(row) && row.length === 8 && row.every((value) => typeof value === 'string'));
             renderInvestigationRows(investigations);
+          }
+          if (Array.isArray(savedData.extraBlocks)) {
+            savedData.extraBlocks.forEach(rows => {
+              if (Array.isArray(rows)) {
+                createOffenderBlock(rows.filter(r => r && r.name));
+              }
+            });
           }
         }
       } catch (error) {
@@ -1063,6 +1072,7 @@
         if (button.hasAttribute('data-add-chart')) {
           // Cria um novo bloco (tabela + gráfico donut) ao lado do existente
           createOffenderBlock();
+          saveData();
           return;
         }
 
@@ -1224,36 +1234,32 @@
       }
 
       // Cria um bloco completo (tabela própria + gráfico donut) para outra base de ofensores
-      function createOffenderBlock() {
+      function createOffenderBlock(initialRows) {
         const container = document.getElementById('offenderBlocksContainer');
         if (!container || !window.Chart) return;
 
-        // Card do bloco
-        const card = document.createElement('div');
-        card.className = 'flex-1 min-w-[430px] grid grid-cols-2 gap-3 items-center p-2 border border-slate-200 rounded-lg bg-slate-50/50';
+        const rows = (Array.isArray(initialRows) && initialRows.length)
+          ? initialRows.map(r => ({ name: String(r.name || ''), count: String(r.count ?? '0') }))
+          : [{ name: 'Novo ofensor 1', count: '0' }, { name: 'Novo ofensor 2', count: '0' }];
 
-        // Tabela própria
+        const card = document.createElement('div');
+        card.className = 'flex-1 min-w-[430px] p-2 border border-slate-200 rounded-lg bg-slate-50/50 relative';
+
+        const actions = document.createElement('div');
+        actions.className = 'absolute top-1 right-1 flex gap-1 z-10';
+        actions.innerHTML =
+          '<button type="button" class="btn-add-line" title="Adicionar linha" style="width:22px;height:22px;line-height:1;font-size:13px;border-radius:5px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">+</button>' +
+          '<button type="button" class="btn-del-block" title="Excluir gráfico" style="width:22px;height:22px;line-height:1;font-size:13px;border-radius:5px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;">✕</button>';
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-2 gap-3 items-center';
+
         const table = document.createElement('table');
         table.className = 'w-full text-xs text-center border-collapse table-border';
-        table.innerHTML = `
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 font-semibold">
-              <th class="p-1.5 text-left pl-2">Ofensor</th>
-              <th class="p-1.5">Qtd</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="p-1.5 text-left pl-2" contenteditable="true">Novo ofensor 1</td>
-              <td class="p-1.5" contenteditable="true">0</td>
-            </tr>
-            <tr>
-              <td class="p-1.5 text-left pl-2" contenteditable="true">Novo ofensor 2</td>
-              <td class="p-1.5" contenteditable="true">0</td>
-            </tr>
-          </tbody>`;
+        table.innerHTML =
+          '<thead><tr class="bg-slate-100 text-slate-700 font-semibold">' +
+          '<th class="p-1 text-left pl-2">Ofensor</th><th class="p-1">Qtd</th></tr></thead><tbody></tbody>';
 
-        // Gráfico donut próprio
         const chartWrap = document.createElement('div');
         chartWrap.className = 'flex flex-col items-center justify-center';
         chartWrap.innerHTML = '<h3 class="text-xs font-bold text-slate-600 mb-1">Pesquisas negativas</h3>';
@@ -1265,37 +1271,89 @@
         canvasBox.appendChild(canvas);
         chartWrap.appendChild(canvasBox);
 
-        card.appendChild(table);
-        card.appendChild(chartWrap);
+        grid.appendChild(table);
+        grid.appendChild(chartWrap);
+        card.appendChild(actions);
+        card.appendChild(grid);
         container.appendChild(card);
 
         const chart = makeDonutChart(canvas);
 
+        // Lê as linhas atuais da tabela
+        function getRows() {
+          return Array.from(table.querySelectorAll('tbody tr')).map(tr => ({
+            name: tr.cells[0].textContent.trim(),
+            count: tr.cells[1].textContent.trim()
+          }));
+        }
+
         // Recalcula o donut a partir da tabela do próprio bloco
-        const recalc = () => {
-          const rows = table.querySelectorAll('tbody tr');
+        function recalc() {
+          const data = getRows();
           const labels = [];
           const counts = [];
-          rows.forEach(row => {
-            const name = row.cells[0].textContent.trim();
-            const raw = String(row.cells[1].textContent || '').trim();
+          data.forEach(r => {
+            const raw = String(r.count || '').trim();
             const count = parseFloat(raw.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
-            if (name) {
-              labels.push(name);
-              counts.push(count);
-            }
+            if (r.name) { labels.push(r.name); counts.push(count); }
           });
           const total = counts.reduce((sum, v) => sum + v, 0);
           const values = counts.map((c) => (total ? (c / total) * 100 : 0));
           chart.data.labels = labels;
           chart.data.datasets[0].data = values;
           chart.update();
+        }
+
+        // Renderiza as linhas na tabela
+        function renderRows() {
+          const tbody = table.querySelector('tbody');
+          tbody.innerHTML = '';
+          rows.forEach(r => {
+            const tr = document.createElement('tr');
+            const tdName = document.createElement('td');
+            tdName.className = 'p-1 text-left pl-2';
+            tdName.contentEditable = 'true';
+            tdName.textContent = r.name;
+            const tdCount = document.createElement('td');
+            tdCount.className = 'p-1';
+            tdCount.contentEditable = 'true';
+            tdCount.textContent = r.count;
+            tr.appendChild(tdName);
+            tr.appendChild(tdCount);
+            tbody.appendChild(tr);
+          });
+          recalc();
+        }
+
+        function addRow() {
+          rows.push({ name: 'Novo ofensor', count: '0' });
+          renderRows();
+        }
+
+        const blockObj = { card, table, chart, recalc, getRows };
+
+        table.addEventListener('input', () => {
+          Array.from(table.querySelectorAll('tbody tr')).forEach((tr, i) => {
+            if (rows[i]) {
+              rows[i].name = tr.cells[0].textContent.trim();
+              rows[i].count = tr.cells[1].textContent.trim();
+            }
+          });
+          recalc();
+          saveData();
+        });
+
+        card.querySelector('.btn-add-line').onclick = () => { addRow(); saveData(); };
+        card.querySelector('.btn-del-block').onclick = () => {
+          chart.destroy();
+          card.remove();
+          const idx = extraBlocks.indexOf(blockObj);
+          if (idx > -1) extraBlocks.splice(idx, 1);
+          saveData();
         };
 
-        table.addEventListener('input', recalc);
-        recalc();
-
-        extraBlocks.push({ card, table, chart, recalc });
+        renderRows();
+        extraBlocks.push(blockObj);
       }
 
       function drawSparkline(canvasId, points, color = '#2563eb') {

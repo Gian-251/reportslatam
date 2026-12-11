@@ -1,9 +1,6 @@
 // paineis-service.js - Salva/carrega as alterações de cada usuário nos painéis
 // Tabelas: painel_qualidade (qualidade.html) e radar_oportunidades (radar.html)
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+import { supabase } from './supabase-client.js';
 
 // ============================================================
 // Painel de Qualidade (qualidade.html)

@@ -1,9 +1,5 @@
 // monitoria-service.js - Serviço de CRUD para a tabela 'qualidade' no Supabase
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-
-// Inicializa o cliente Supabase usando a chave anônima
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+import { supabase } from './supabase-client.js';
 
 // Nome da tabela conforme sua URL: /rest/v1/qualidade
 const TABLE = 'qualidade';

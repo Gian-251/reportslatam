@@ -1,9 +1,5 @@
 // auth.js - Lógica de autenticação com Supabase
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-
-// Inicializa o cliente Supabase usando a chave anônima
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+import { supabase } from './supabase-client.js';
 
 /**
  * Verifica se há uma sessão ativa e retorna o usuário logado.

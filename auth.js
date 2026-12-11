@@ -35,6 +35,17 @@ export async function signIn(email, password) {
 }
 
 /**
+ * Calcula a URL base do site respeitando subdiretórios (GitHub Pages).
+ * Ex: https://gian-251.github.io/reportslatam/qualidade.html
+ *     → base = 'https://gian-251.github.io/reportslatam/'
+ *     Em localhost: http://localhost:3000/qualidade.html → base = 'http://localhost:3000/'
+ */
+export function baseUrl() {
+    const basePath = window.location.pathname.replace(/[^/]*$/, '');
+    return window.location.origin + basePath;
+}
+
+/**
  * Realiza login com Google OAuth.
  * Redireciona para o Google e volta para a página informada.
  * @param {string} redirectTo URL para retornar após o login do Google.
@@ -44,7 +55,7 @@ export async function signInWithGoogle(redirectTo = null) {
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-            redirectTo: redirectTo || `${window.location.origin}/qualidade.html`
+            redirectTo: redirectTo || `${baseUrl()}qualidade.html`
         }
     });
     if (error) {

@@ -931,7 +931,7 @@
     <script type="module" src="paineis-service.js"></script>
 
     <script type="module">
-        import { getSession, signIn, signOut, signInWithGoogle } from './auth.js';
+        import { getSession, signIn, signOut, signInWithGoogle, baseUrl } from './auth.js';
         import { initAutoSave } from './auto-save.js';
         import { savePainelQualidade, loadPainelQualidade } from './paineis-service.js';
 
@@ -1057,7 +1057,7 @@
                 // Preserva o destino original (redirect sanitizado) ao autenticar com Google
                 const params = new URLSearchParams(window.location.search);
                 const redirect = sanitizeRedirect(params.get('redirect')) || 'qualidade.html';
-                await signInWithGoogle(window.location.origin + '/' + redirect);
+                await signInWithGoogle(baseUrl() + redirect);
             };
         } else {
             // Usuário autenticado: se veio de outra página via auth-guard, volta para lá (sanitizado)

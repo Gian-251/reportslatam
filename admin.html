@@ -322,19 +322,47 @@
                 perfis.forEach(p => {
                     const cargoClass = p.cargo === 'admin' ? 'badge-admin' : p.cargo === 'supervisor' ? 'badge-supervisor' : 'badge-monitor';
                     const cargoLabel = p.cargo === 'admin' ? 'Admin' : p.cargo === 'supervisor' ? 'Supervisor' : 'Monitor';
-                    const row = `
-                        <tr>
-                            <td>${p.nome}</td>
-                            <td>${p.email}</td>
-                            <td><span class="badge ${cargoClass}">${cargoLabel}</span></td>
-                            <td class="text-muted small">${p.id}</td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary" onclick="editUser('${p.id}', '${p.nome}', '${p.email}', '${p.cargo}')">Editar</button>
-                                <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${p.id}', '${p.nome}')">Excluir</button>
-                            </td>
-                        </tr>
-                    `;
-                    tbody.innerHTML += row;
+
+                    const tr = document.createElement('tr');
+
+                    const tdNome = document.createElement('td');
+                    tdNome.textContent = p.nome;
+
+                    const tdEmail = document.createElement('td');
+                    tdEmail.textContent = p.email;
+
+                    const tdCargo = document.createElement('td');
+                    const spanCargo = document.createElement('span');
+                    spanCargo.className = 'badge ' + cargoClass;
+                    spanCargo.textContent = cargoLabel;
+                    tdCargo.appendChild(spanCargo);
+
+                    const tdId = document.createElement('td');
+                    tdId.className = 'text-muted small';
+                    tdId.textContent = p.id;
+
+                    const tdAcoes = document.createElement('td');
+                    const btnEdit = document.createElement('button');
+                    btnEdit.className = 'btn btn-sm btn-outline-primary';
+                    btnEdit.title = 'Editar';
+                    btnEdit.innerHTML = '<i class="bi bi-pencil"></i>';
+                    btnEdit.onclick = () => window.editUser(p.id, p.nome, p.email, p.cargo);
+
+                    const btnDelete = document.createElement('button');
+                    btnDelete.className = 'btn btn-sm btn-outline-danger';
+                    btnDelete.title = 'Excluir';
+                    btnDelete.innerHTML = '<i class="bi bi-trash3"></i>';
+                    btnDelete.onclick = () => window.deleteUser(p.id, p.nome);
+
+                    tdAcoes.appendChild(btnEdit);
+                    tdAcoes.appendChild(btnDelete);
+
+                    tr.appendChild(tdNome);
+                    tr.appendChild(tdEmail);
+                    tr.appendChild(tdCargo);
+                    tr.appendChild(tdId);
+                    tr.appendChild(tdAcoes);
+                    tbody.appendChild(tr);
                 });
             } catch (err) {
                 showToast('Erro ao carregar usuários: ' + err.message, 'danger');

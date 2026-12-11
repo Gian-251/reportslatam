@@ -935,6 +935,20 @@
         import { initAutoSave } from './auto-save.js';
         import { savePainelQualidade, loadPainelQualidade } from './paineis-service.js';
 
+        // Sanitiza o parâmetro ?redirect= para evitar open redirect / XSS.
+        // Permite apenas o nome de uma página .html interna (ex: radar.html).
+        function sanitizeRedirect(redirect) {
+            if (!redirect) return '';
+            const r = String(redirect).trim();
+            // Bloqueia protocolos perigosos e URLs absolutas/externas
+            if (/^javascript:/i.test(r) || /^data:/i.test(r) || /^vbscript:/i.test(r)) return '';
+            if (/^(https?:)?\/\//i.test(r)) return '';
+            if (r.includes('\\')) return '';
+            // Permite apenas nomes simples de arquivo .html
+            if (!/^[a-zA-Z0-9_-]+\.html$/i.test(r)) return '';
+            return r;
+        }
+
         const user = await getSession();
 
         // Se o usuário logou (inclusive via Google) com e-mail fora dos domínios permitidos, desloga
@@ -1029,9 +1043,9 @@
 
                 const ok = await signIn(email, senha);
                 if (ok) {
-                    // Se veio de outra página (via auth-guard), volta para lá
+                    // Se veio de outra página (via auth-guard), volta para lá (sanitizado)
                     const params = new URLSearchParams(window.location.search);
-                    const redirect = params.get('redirect');
+                    const redirect = sanitizeRedirect(params.get('redirect'));
                     window.location.href = redirect || 'qualidade.html';
                 } else {
                     document.getElementById('msgErro').textContent = 'E-mail ou senha inválidos';
@@ -1040,29 +1054,39 @@
             };
 
             document.getElementById('btnGoogleLogin').onclick = async () => {
-                // Preserva o destino original (redirect) ao autenticar com Google
+                // Preserva o destino original (redirect sanitizado) ao autenticar com Google
                 const params = new URLSearchParams(window.location.search);
-                const redirect = params.get('redirect') || 'qualidade.html';
+                const redirect = sanitizeRedirect(params.get('redirect')) || 'qualidade.html';
                 await signInWithGoogle(window.location.origin + '/' + redirect);
             };
         } else {
-            // Usuário autenticado: se veio de outra página via auth-guard, volta para lá
-            const redirectParam = new URLSearchParams(window.location.search).get('redirect');
+            // Usuário autenticado: se veio de outra página via auth-guard, volta para lá (sanitizado)
+            const redirectParam = sanitizeRedirect(new URLSearchParams(window.location.search).get('redirect'));
             if (redirectParam) {
                 window.location.href = redirectParam;
             }
 
             // Usuário autenticado: mostra a aplicação e ativa auto-save
-            document.body.insertAdjacentHTML('afterbegin', `
-                <div class="user-bar" style="
-                    background:#0b2850; color:#fff; padding:10px 20px; display:flex;
-                    justify-content:space-between; align-items:center; font-family:Arial,sans-serif;
-                ">
-                    <span>👤 Logado como: <strong>${user.email}</strong></span>
-                    <button id="btnLogoutApp" style="background:#e31837; color:#fff; border:none; padding:6px 14px; border-radius:6px; cursor:pointer;">Sair</button>
-                </div>
-            `);
-            document.getElementById('btnLogoutApp').onclick = async () => {
+            // (usa textContent para evitar XSS no e-mail do usuário)
+            const userBar = document.createElement('div');
+            userBar.style.cssText = 'background:#0b2850; color:#fff; padding:10px 20px; display:flex; justify-content:space-between; align-items:center; font-family:Arial,sans-serif;';
+
+            const spanLogado = document.createElement('span');
+            spanLogado.textContent = '👤 Logado como: ';
+            const strongEmail = document.createElement('strong');
+            strongEmail.textContent = user.email;
+            spanLogado.appendChild(strongEmail);
+
+            const btnLogout = document.createElement('button');
+            btnLogout.id = 'btnLogoutApp';
+            btnLogout.style.cssText = 'background:#e31837; color:#fff; border:none; padding:6px 14px; border-radius:6px; cursor:pointer;';
+            btnLogout.textContent = 'Sair';
+
+            userBar.appendChild(spanLogado);
+            userBar.appendChild(btnLogout);
+            document.body.insertBefore(userBar, document.body.firstChild);
+
+            btnLogout.onclick = async () => {
                 await signOut();
                 location.reload();
             };

@@ -931,7 +931,7 @@
     <script type="module" src="paineis-service.js"></script>
 
     <script type="module">
-        import { getSession, signIn, signOut, signInWithGoogle, baseUrl } from './auth.js';
+        import { getSession, signOut, signInWithGoogle, baseUrl } from './auth.js';
         import { initAutoSave } from './auto-save.js';
         import { savePainelQualidade, loadPainelQualidade } from './paineis-service.js';
 
@@ -961,27 +961,17 @@
         if (!user || !(user.email.endsWith('@konecta.com') ||
                 user.email.endsWith('@latam.com') ||
                 user.email.endsWith('@outsourcing-account.com'))) {
-            // Tela de login minimalista (identidade própria da Qualidade LATAM)
+            // Tela de login (apenas Google) — identidade própria da Qualidade LATAM
             document.body.innerHTML = `
-                <div class="login-card">
-                    <div class="login-header">
-                        <h2>🔐 Login - Qualidade LATAM</h2>
-                        <p>Acesso restrito a monitores e gestores</p>
-                    </div>
-                    <form id="loginForm">
-                        <div class="input-group">
-                            <label for="loginEmail">E-mail institucional</label>
-                            <input type="email" id="loginEmail" placeholder="seu.nome@konecta.com" required>
-                            <small class="dominio-hint">Domínios aceitos: @konecta.com · @latam.com · @outsourcing-account.com</small>
+                <div class="login-page">
+                    <div class="login-card">
+                        <div class="login-logo">
+                            <span class="logo-badge">IA</span>
+                            <h1>Qualidade LATAM</h1>
+                            <p>Painel de Monitoria de Qualidade</p>
                         </div>
-                        <div class="input-group">
-                            <label for="loginSenha">Senha</label>
-                            <input type="password" id="loginSenha" placeholder="Sua senha" required>
-                        </div>
-                        <button type="submit" class="btn-login">Entrar</button>
-                        <div class="divider">ou</div>
                         <button type="button" id="btnGoogleLogin" class="btn-google">
-                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
                                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
                                 <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
                                 <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
@@ -989,69 +979,41 @@
                             </svg>
                             Entrar com Google
                         </button>
-                        <p id="msgErro" style="color:#b00000;display:none;margin-top:10px">E-mail ou senha inválidos</p>
-                    </form>
+                        <p class="login-hint">Acesso restrito a contas institucionais</p>
+                        <p class="login-domains">@konecta.com · @latam.com · @outsourcing-account.com</p>
+                    </div>
                 </div>
                 <style>
+                    .login-page {
+                        min-height: 100vh; display: flex; align-items: center; justify-content: center;
+                        background: linear-gradient(135deg, #0b2850 0%, #133a68 55%, #e31837 170%);
+                        font-family: 'Inter', Arial, sans-serif; padding: 20px;
+                    }
                     .login-card {
-                        max-width: 400px; margin: 10vh auto; padding: 30px;
-                        background: #fff; border: 1px solid #d9dde3; border-radius: 12px;
-                        box-shadow: 0 4px 12px rgba(0,0,0,0.1); font-family: Arial, sans-serif;
+                        background: #fff; border-radius: 16px; padding: 40px 36px;
+                        max-width: 380px; width: 100%; text-align: center;
+                        box-shadow: 0 20px 60px rgba(0,0,0,0.35);
                     }
-                    .login-header h2 { margin: 0 0 8px; color: #0b2850; }
-                    .login-header p { margin: 0 0 20px; color: #667085; font-size: 14px; }
-                    .input-group { margin-bottom: 16px; }
-                    .input-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #1b1f24; font-size: 13px; }
-                    .input-group input { width: 100%; padding: 10px; border: 1px solid #e1e4e8; border-radius: 7px; font: inherit; box-sizing: border-box; }
-                    .input-group input:focus { outline: 2px solid #2f5bea; border-color: #2f5bea; }
-                    .dominio-hint { display: block; margin-top: 4px; font-size: 11px; color: #667085; }
-                    .btn-login { width: 100%; padding: 10px; background: #2f5bea; color: #fff; border: none; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 15px; }
-                    .btn-login:hover { background: #1e45a8; }
+                    .login-logo { margin-bottom: 28px; }
+                    .logo-badge {
+                        display: inline-block; background: #0b2850; color: #fff;
+                        border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 20px;
+                        margin-bottom: 16px; letter-spacing: 1px;
+                    }
+                    .login-logo h1 { margin: 0 0 6px; color: #0b2850; font-size: 22px; }
+                    .login-logo p { margin: 0; color: #667085; font-size: 13px; }
                     .btn-google {
-                        width: 100%; padding: 10px; background: #fff; color: #333;
-                        border: 1px solid #e1e4e8; border-radius: 7px; font-weight: 600;
-                        cursor: pointer; font-size: 14px; display: flex; align-items: center;
-                        justify-content: center; gap: 10px; margin-top: 8px;
+                        width: 100%; padding: 13px; background: #fff; color: #333;
+                        border: 1px solid #e1e4e8; border-radius: 8px; font-weight: 600;
+                        cursor: pointer; font-size: 15px; display: flex; align-items: center;
+                        justify-content: center; gap: 12px; transition: all .15s ease;
+                        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
                     }
-                    .btn-google:hover { background: #f8f9fa; border-color: #c8cdd4; }
-                    .divider {
-                        display: flex; align-items: center; gap: 10px; margin: 14px 0;
-                        color: #667085; font-size: 12px;
-                    }
-                    .divider::before, .divider::after {
-                        content: ''; flex: 1; height: 1px; background: #e1e4e8;
-                    }
-                    .login-footer { margin-top: 20px; text-align: center; }
+                    .btn-google:hover { background: #f8f9fa; border-color: #c8cdd4; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+                    .login-hint { margin: 22px 0 4px; color: #667085; font-size: 12px; }
+                    .login-domains { margin: 0; color: #0b2850; font-size: 11px; font-weight: 600; }
                 </style>
             `;
-
-            document.getElementById('loginForm').onsubmit = async (e) => {
-                e.preventDefault();
-                const email = document.getElementById('loginEmail').value;
-                const senha = document.getElementById('loginSenha').value;
-
-                // Valida se o e-mail pertence aos domínios permitidos
-                const emailValido = email.endsWith('@konecta.com') ||
-                    email.endsWith('@latam.com') ||
-                    email.endsWith('@outsourcing-account.com');
-
-                if (!emailValido) {
-                    document.getElementById('msgErro').textContent = 'E-mail não permitido. Use @konecta.com, @latam.com ou @outsourcing-account.com';
-                    document.getElementById('msgErro').style.display = 'block';
-                    return;
-                }
-
-                const ok = await signIn(email, senha);
-                if (ok) {
-                    // Se veio de outra página (via auth-guard), volta para lá (sanitizado)
-                    const params = new URLSearchParams(window.location.search);
-                    const redirect = sanitizeRedirect(params.get('redirect'));
-                    window.location.href = redirect || 'qualidade.html';
-                } else {
-                    document.getElementById('msgErro').textContent = 'E-mail ou senha inválidos';
-                    document.getElementById('msgErro').style.display = 'block';
-                }
-            };
 
             document.getElementById('btnGoogleLogin').onclick = async () => {
                 // Preserva o destino original (redirect sanitizado) ao autenticar com Google

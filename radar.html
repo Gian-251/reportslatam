@@ -573,6 +573,29 @@
       const offenderRowsBody = dashboard.querySelector('#offenderRows');
       const investigationRowsBody = dashboard.querySelector('#investigationRows');
       let isEditing = false;
+      const extraBlocks = [];
+      const percentageLabelsPlugin = {
+        id: 'percentageLabels',
+        afterDatasetsDraw(chart) {
+          const values = chart.data.datasets[0]?.data || [];
+          const total = values.reduce((sum, value) => sum + Number(value || 0), 0);
+          if (!total) return;
+
+          const { ctx } = chart;
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          chart.getDatasetMeta(0).data.forEach((arc, index) => {
+            const value = Number(values[index] || 0);
+            if (value <= 0) return;
+            const position = arc.tooltipPosition();
+            ctx.fillText(`${formatPercentage(value)}%`, position.x, position.y);
+          });
+          ctx.restore();
+        }
+      };
       function createNpsSelect(value, label) {
         const select = document.createElement('select');
         select.dataset.npsScore = '';
@@ -1168,31 +1191,8 @@
       }
 
       let offenderChart = null;
-      const extraBlocks = [];
       const chartCanvas = document.getElementById('chartOfensores');
       const chartError = document.getElementById('chartError');
-      const percentageLabelsPlugin = {
-        id: 'percentageLabels',
-        afterDatasetsDraw(chart) {
-          const values = chart.data.datasets[0]?.data || [];
-          const total = values.reduce((sum, value) => sum + Number(value || 0), 0);
-          if (!total) return;
-
-          const { ctx } = chart;
-          ctx.save();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 10px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          chart.getDatasetMeta(0).data.forEach((arc, index) => {
-            const value = Number(values[index] || 0);
-            if (value <= 0) return;
-            const position = arc.tooltipPosition();
-            ctx.fillText(`${formatPercentage(value)}%`, position.x, position.y);
-          });
-          ctx.restore();
-        }
-      };
       function makeDonutChart(canvas) {
         return new Chart(canvas, {
           type: 'doughnut',

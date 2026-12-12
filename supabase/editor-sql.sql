@@ -1,6 +1,6 @@
 -- ============================================================
 -- SQL EDITOR - Supabase: Tabela qualidade + Perfis com restrição de e-mail
--- Projeto: qualidade | Qualidade LATAM
+-- Projeto: qualidade | Qualidade
 -- Domínios permitidos: @outsourcing-account.com, @konecta.com, @latam.com
 -- ============================================================
 
@@ -87,7 +87,7 @@ CREATE INDEX IF NOT EXISTS idx_perfis_email ON perfis(email);
 -- INSERT INTO perfis (id, nome, email, cargo) VALUES
 -- ('00000000-0000-0000-0000-000000000001', 'João Silva', 'joao@konecta.com', 'monitor'),
 -- ('00000000-0000-0000-0000-000000000002', 'Maria Souza', 'maria@latam.com', 'supervisor'),
--- ('00000000-0000-0000-0000-000000000003', 'Admin LATAM', 'admin@outsourcing-account.com', 'admin');
+-- ('00000000-0000-0000-0000-000000000003', 'Admin', 'admin@outsourcing-account.com', 'admin');
 
 -- ============================================================
 -- AVISO DE SEGURANÇA:

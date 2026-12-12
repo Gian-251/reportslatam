@@ -66,7 +66,7 @@ No **SQL Editor**, execute o `supabase/seed-monitores.sql` após editar os UUIDs
 INSERT INTO perfis (id, nome, email, cargo, criado_em) VALUES
 ('UUID_DO_USUARIO_1', 'João da Silva', 'joao@konecta.com', 'monitor', now()),
 ('UUID_DO_USUARIO_2', 'Maria Souza', 'maria@latam.com', 'supervisor', now()),
-('UUID_DO_USUARIO_3', 'Admin LATAM', 'admin@outsourcing-account.com', 'admin', now());
+('UUID_DO_USUARIO_3', 'Admin', 'admin@outsourcing-account.com', 'admin', now());
 ```
 
 Cargos válidos: `monitor`, `supervisor`, `admin`.
@@ -134,7 +134,7 @@ if (!user) {
     // Mostra apenas tela de login (modal minimalista)
     document.body.innerHTML = `
         <div class="login-card">
-            <h2>Login - Qualidade LATAM</h2>
+            <h2>Login - Qualidade</h2>
             <input type="email" id="loginEmail" placeholder="Seu e-mail">
             <input type="password" id="loginSenha" placeholder="Sua senha">
             <button id="btnLogin">Entrar</button>

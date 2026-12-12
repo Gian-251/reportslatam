@@ -17,7 +17,7 @@ INSERT INTO perfis (id, nome, cargo, criado_em) VALUES
 -- Exemplo: SUPERVISOR 1
 -- ('00000000-0000-0000-0000-000000000002', 'Maria Souza', 'supervisor', now()),
 -- Exemplo: ADMIN
--- ('00000000-0000-0000-0000-000000000003', 'Administrador LATAM', 'admin', now())
+-- ('00000000-0000-0000-0000-000000000003', 'Administrador', 'admin', now())
 ON CONFLICT (id) DO NOTHING;
 
 -- Instruções rápidas:

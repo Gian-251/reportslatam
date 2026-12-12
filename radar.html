@@ -289,7 +289,7 @@
           </table>
         </div>
       </div>
-      <details open data-editor-ignore class="mx-3 my-2 rounded border border-slate-200 bg-slate-50 p-2">
+      <details open data-editor-ignore data-html2canvas-ignore class="mx-3 my-2 rounded border border-slate-200 bg-slate-50 p-2">
         <summary class="cursor-pointer text-xs font-semibold text-slate-700">Dados das tendências (4 últimas semanas)</summary>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 mt-2">
           <label class="text-[11px] font-medium text-slate-600">NPS
@@ -1247,6 +1247,7 @@
 
         const actions = document.createElement('div');
         actions.className = 'absolute top-1 right-1 flex gap-1 z-10';
+        actions.setAttribute('data-html2canvas-ignore', '');
         actions.innerHTML =
           '<button type="button" class="btn-add-line" title="Adicionar linha" style="width:22px;height:22px;line-height:1;font-size:13px;border-radius:5px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">+</button>' +
           '<button type="button" class="btn-del-block" title="Excluir gráfico" style="width:22px;height:22px;line-height:1;font-size:13px;border-radius:5px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer;">✕</button>';
@@ -1653,7 +1654,8 @@
         const canvas = await window.html2canvas(dashboard, {
           backgroundColor: '#f1f5f9',
           scale: 2,
-          useCORS: true
+          useCORS: true,
+          ignoreElements: (el) => el.hasAttribute && el.hasAttribute('data-html2canvas-ignore')
         });
         const date = new Date();
         const dateStamp = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');

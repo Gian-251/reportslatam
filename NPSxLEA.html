@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Monitoria de Detratores NPS x LEA</title>
+    <meta name="description" content="Sistema de monitoria qualitativa de detratores NPS x LEA. Monitores preenchem a análise de cada caso; supervisores editam a tabela e acompanham gráficos por monitor." />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="menu.css">
+    <style>
+      :root {
+        --bg: #f3f3fb;
+        --sf: #fff;
+        --tx: #0f0f72;
+        --mu: #55557f;
+        --ln: #d8d5f0;
+        --pr: #2a01cc;
+        --on: #fff;
+        --hi: #c4145a;
+        --soft: #eae6fc;
+        box-sizing: border-box;
+        padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0f1224;
+          --sf: #191d36;
+          --tx: #e9ebf8;
+          --mu: #a2a8c8;
+          --ln: #30365a;
+          --pr: #a99fff;
+          --on: #12103a;
+          --hi: #ff77a8;
+          --soft: #292752;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0f1224;
+        --sf: #191d36;
+        --tx: #e9ebf8;
+        --mu: #a2a8c8;
+        --ln: #30365a;
+        --pr: #a99fff;
+        --on: #12103a;
+        --hi: #ff77a8;
+        --soft: #292752;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font:
+          15px/1.5 Figtree,
+          system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 12px 18px;
+        background: #0f0f72;
+        color: #fff;
+        border-bottom: 4px solid #2a01cc;
+      }
+      header small {
+        color: #fff;
+      }
+      header button.p {
+        background: #2a01cc;
+        color: #fff;
+        border-color: #fff;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0 auto 0 0;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 10px;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: var(--tx);
+        background: var(--sf);
+        border: 1px solid var(--ln);
+        border-radius: 6px;
+        padding: 7px 10px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.p {
+        background: var(--pr);
+        color: var(--on);
+        border-color: var(--pr);
+        font-weight: 700;
+      }
+      :focus-visible {
+        outline: 2px solid var(--hi);
+      }
+      main {
+        padding: 14px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+        align-items: center;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 260px 1fr 1fr;
+        gap: 12px;
+      }
+      .ir {
+        display: none;
+      }
+      @media (max-width: 900px) {
+        .cols {
+          grid-template-columns: 1fr 1fr;
+        }
+        #lista {
+          grid-column: 1/-1;
+          max-height: 28vh;
+        }
+      }
+      @media (max-width: 600px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+        #info {
+          max-height: 45vh;
+        }
+        #an {
+          max-height: none;
+        }
+        .ir {
+          display: block;
+          width: 100%;
+        }
+      }
+      .box {
+        background: var(--sf);
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 12px;
+        min-width: 0;
+      }
+      .scroll {
+        max-height: 76vh;
+        overflow: auto;
+      }
+      .item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin-bottom: 6px;
+      }
+      .item.on {
+        background: var(--soft);
+        border-color: var(--pr);
+      }
+      small {
+        color: var(--mu);
+      }
+      .warn {
+        color: var(--hi);
+        font-weight: 700;
+      }
+      dt {
+        color: var(--mu);
+        font-size: 13px;
+        margin-top: 9px;
+      }
+      dd {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      label {
+        display: block;
+        font-weight: 500;
+        margin-bottom: 10px;
+      }
+      label > * {
+        width: 100%;
+        margin-top: 3px;
+        font-weight: 400;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      td,
+      th {
+        border: 1px solid var(--ln);
+        padding: 4px 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--soft);
+        white-space: nowrap;
+      }
+      td div {
+        width: 170px;
+        max-height: 60px;
+        overflow: auto;
+        white-space: pre-wrap;
+        min-height: 20px;
+      }
+      .graf {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .r {
+        display: grid;
+        grid-template-columns: 40% 1fr 44px;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 5px;
+        font-size: 13px;
+      }
+      .r i {
+        display: block;
+        height: 14px;
+        background: var(--pr);
+        border-radius: 0 4px 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Monitoria de detratores NPS x LEA</h1>
+      <small id="on"></small>
+      <input id="nome" placeholder="Seu nome (monitor)" aria-label="Seu nome" />
+      <button id="tm">Monitor</button
+      ><button id="ta">Analista / Supervisor</button>
+    </header>
+    <main>
+      <p id="st">Conectando…</p>
+      <section id="view"></section>
+    </main>
+    <script type="module">
+      import { supabase } from "./supabase-client.js";
+      import { getSession, getProfile } from "./auth.js";
+      import { createDbAdapter, createRoomAdapter, downloadBlob } from "./npsxlea-service.js";
+      const $ = (s) => document.querySelector(s),
+        view = $("#view");
+      const h = (t, p = {}, ...k) => {
+        const e = Object.assign(document.createElement(t), p);
+        e.append(...k.filter((x) => x != null));
+        return e;
+      };
+      let db,
+        room,
+        dl,
+        me = null,
+        cols = [],
+        rows = [],
+        peers = [],
+        aba = "m",
+        sel = null,
+        page = 0,
+        busca = "",
+        filtro = "pend",
+        fMon = "",
+        admin = true,
+        form = {},
+        base = "";
+      const say = (m) => {
+        $("#st").textContent = m;
+      };
+      const nome = $("#nome");
+      try {
+        nome.value = localStorage.getItem("nome") || "";
+      } catch (e) {}
+      nome.onchange = () => {
+        try {
+          localStorage.setItem("nome", nome.value);
+        } catch (e) {}
+        pres();
+      };
+      const fill = () => cols.filter((c) => c.f),
+        val = (r, c) => (r && c ? r.d[c.k] || "" : "");
+      const col = (re) => cols.find((c) => re.test(c.n));
+      const cWho = () => cols.find((c) => c.n === "ANALISTA"),
+        cWhen = () => col(/DATA DA AN/i);
+      const done = (r) => !!val(r, cWho());
+      const snapFill = (r) => JSON.stringify(fill().map((c) => val(r, c)));
+      const who = (id) =>
+        peers
+          .filter((p) => !p.sameTab && p.presence.id === id)
+          .map((p) => p.presence.nome || "outro monitor")
+          .join(", ");
+      const pres = () =>
+        room && room.presence({ id: sel, nome: nome.value }).catch(() => {});
+      const match = (r) =>
+        !busca ||
+        Object.values(r.d)
+          .join(" ")
+          .toLowerCase()
+          .includes(busca.toLowerCase());
+      async function put(fn) {
+        for (let i = 0; ; i++) {
+          try {
+            return await fn();
+          } catch (e) {
+            if (i < 5 && /rate|unavail/.test(e.code)) {
+              await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+              continue;
+            }
+            say("Não foi possível salvar: " + (e.message || e.code));
+            throw e;
+          }
+        }
+      }
+      const saveCols = () =>
+        put(() => db.doc("config/cols").set({ list: cols }));
+
+      function twice(b, fn) {
+        let a = 0;
+        const t = b.textContent;
+        b.onclick = () => {
+          if (a) {
+            a = 0;
+            b.textContent = t;
+            fn();
+          } else {
+            a = 1;
+            b.textContent = "Clique de novo para confirmar";
+            setTimeout(() => {
+              a = 0;
+              b.textContent = t;
+            }, 3000);
+          }
+        };
+        return b;
+      }
+      function busc() {
+        const i = h("input", {
+          id: "q",
+          placeholder: "Buscar ID, operador, supervisor…",
+          value: busca,
+        });
+        i.oninput = () => {
+          busca = i.value;
+          page = 0;
+          render();
+        };
+        return i;
+      }
+
+      /* MONITOR */
+      let fc = "",
+        fs = "";
+      try {
+        fc = localStorage.getItem("canal") || "";
+        fs = localStorage.getItem("sag") || "";
+      } catch (e) {}
+      const canal = (r) =>
+        val(r, col(/^CANAL$/i))
+          .trim()
+          .toUpperCase();
+      const sag = (r) =>
+        (val(r, col(/^SAG$/i)) || val(r, col(/ULTIMA HABILIDADE/i)))
+          .trim()
+          .toUpperCase();
+      function filtroDe(id, todos, fn, v, set) {
+        const o = [
+          ...new Set([...rows.map(fn), v].filter((x) => x && x !== "-")),
+        ].sort();
+        const s = h(
+          "select",
+          { id, ariaLabel: todos },
+          h("option", { value: "" }, todos),
+          ...o.map((x) => h("option", { value: x }, x)),
+        );
+        s.value = v;
+        s.onchange = () => {
+          set(s.value);
+          try {
+            localStorage.setItem(id, s.value);
+          } catch (e) {}
+          render();
+        };
+        return s;
+      }
+      function lista() {
+        const l = rows.filter(
+          (r) =>
+            match(r) &&
+            noPeriodo(r) &&
+            (!fc || canal(r) === fc) &&
+            (!fs || sag(r) === fs) &&
+            (filtro === "todos" || (filtro === "feito") === done(r)),
+        );
+        const box = h(
+          "div",
+          { className: "box scroll", id: "lista" },
+          h("small", {}, l.length + " casos"),
+        );
+        l.slice(0, 200).forEach((r) => {
+          const w = who(r.id);
+          const b = h(
+            "button",
+            { className: "item" + (r.id === sel ? " on" : "") },
+            val(r, cols[0]) || "(novo caso)",
+            h("br"),
+            h("small", {}, val(r, col(/^OPERADOR/))),
+            w
+              ? h("div", { className: "warn" }, "Em análise: " + w)
+              : done(r)
+                ? h("div", {}, h("small", {}, "Feito por " + val(r, cWho())))
+                : null,
+          );
+          b.onclick = () => open(r.id);
+          box.append(b);
+        });
+        return box;
+      }
+      function open(id) {
+        sel = id;
+        const r = rows.find((x) => x.id === id);
+        form = {};
+        fill().forEach((c) => (form[c.k] = val(r, c)));
+        base = snapFill(r);
+        pres();
+        render();
+      }
+      function monitor() {
+        const f = h(
+          "select",
+          {},
+          ...[
+            ["pend", "Pendentes"],
+            ["feito", "Analisados"],
+            ["todos", "Todos"],
+          ].map(([v, t]) => h("option", { value: v }, t)),
+        );
+        f.value = filtro;
+        f.onchange = () => {
+          filtro = f.value;
+          render();
+        };
+        const r = rows.find((x) => x.id === sel);
+        const info = h(
+            "div",
+            { className: "box scroll", id: "info" },
+            h("h2", {}, "Informações do caso"),
+          ),
+          an = h(
+            "div",
+            { className: "box scroll", id: "an" },
+            h("h2", {}, "Análise do monitor"),
+          );
+        if (!r) {
+          info.append("Escolha um caso na lista.");
+        } else {
+          info.append(
+            h(
+              "button",
+              {
+                className: "p ir",
+                onclick: () => an.scrollIntoView({ behavior: "smooth" }),
+              },
+              "Preencher análise deste caso",
+            ),
+          );
+          const dt = h("dl");
+          cols
+            .filter((c) => !c.f)
+            .forEach((c) =>
+              dt.append(h("dt", {}, c.n), h("dd", {}, val(r, c) || "-")),
+            );
+          info.append(dt);
+          an.append(h("div", { id: "aviso", className: "warn" }, aviso(r)));
+          fill()
+            .filter((c) => c !== cWho() && c !== cWhen())
+            .forEach((c) => {
+              let e;
+              const v = form[c.k] || "";
+              if (c.o && c.o.length) {
+                const o = [...new Set(["", ...c.o, v])];
+                e = h(
+                  "select",
+                  {},
+                  ...o.map((x) => h("option", { value: x }, x || "Selecione")),
+                );
+              } else
+                e = h(/OBSERV/i.test(c.n) ? "textarea" : "input", { rows: 5 });
+              e.value = v;
+              e.id = "f_" + c.k;
+              e.oninput = () => (form[c.k] = e.value);
+              an.append(h("label", {}, c.n, e));
+            });
+          const b = h("button", { className: "p" }, "Salvar análise");
+          let force = false;
+          b.onclick = async () => {
+            if (!nome.value.trim()) {
+              nome.focus();
+              return say("Informe seu nome antes de salvar.");
+            }
+            const cur = rows.find((x) => x.id === sel);
+            if (!cur) return say("Este caso foi excluído.");
+            if (snapFill(cur) !== base && !force) {
+              force = true;
+              b.textContent = "Outra pessoa salvou. Substituir?";
+              return;
+            }
+            const up = { ...form };
+            if (cWho()) up[cWho().k] = nome.value.trim();
+            if (cWhen()) up[cWhen().k] = new Date().toLocaleDateString("pt-BR");
+            const mine = JSON.stringify(
+              fill().map((c) => up[c.k] ?? val(cur, c)),
+            );
+            base = mine;
+            await put(() => db.doc("casos/" + sel).update(up));
+            say("Análise salva.");
+          };
+          an.append(b);
+        }
+        return [
+          h(
+            "div",
+            { className: "bar" },
+            filtroDe("canal", "Voz e No Voz", canal, fc, (x) => (fc = x)),
+            filtroDe("sag", "Todas as SAGs", sag, fs, (x) => (fs = x)),
+            busc(),
+            f,
+          ),
+          periodo(),
+          h("div", { className: "cols" }, lista(), info, an),
+        ];
+      }
+      function aviso(r) {
+        const w = who(r.id);
+        return (
+          (w ? "Atenção: " + w + " também está neste caso. " : "") +
+          (snapFill(r) !== base
+            ? "Este caso foi salvo por outra pessoa. Reabra para ver."
+            : "")
+        );
+      }
+
+      /* SUPERVISOR */
+      function graf(t, o) {
+        const e = Object.entries(o)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 15),
+          m = Math.max(1, ...e.map((x) => x[1]));
+        return h(
+          "div",
+          { className: "box" },
+          h("h2", {}, t),
+          ...e.map(([k, n]) => {
+            const i = h("i");
+            i.style.width = (n / m) * 100 + "%";
+            return h(
+              "div",
+              { className: "r" },
+              h("span", {}, k),
+              h("span", {}, i),
+              h("b", {}, String(n)),
+            );
+          }),
+          e.length ? null : h("small", {}, "Nenhuma monitoria lançada."),
+        );
+      }
+      const cont = (l, c) =>
+        l.reduce((o, r) => {
+          const k = val(r, c);
+          if (k) o[k] = (o[k] || 0) + 1;
+          return o;
+        }, {});
+      let flt = {},
+        ativos = null;
+      let de = "",
+        ate = "",
+        campo = "CONTATO";
+      const iso = (t) => {
+        const m = String(t).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        return m
+          ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`
+          : "";
+      };
+      const noPeriodo = (r) => {
+        if (!de && !ate) return true;
+        const d = iso(
+          val(r, col(campo === "CONTATO" ? /DATA DO CONTATO/i : /DATA DA AN/i)),
+        );
+        return !!d && (!de || d >= de) && (!ate || d <= ate);
+      };
+      function periodo() {
+        const s = h(
+          "select",
+          { id: "campo", ariaLabel: "Qual data" },
+          h("option", { value: "CONTATO" }, "Data do contato"),
+          h("option", { value: "ANALISE" }, "Data da análise"),
+        );
+        s.value = campo;
+        s.onchange = () => {
+          campo = s.value;
+          page = 0;
+          render();
+        };
+        const dia = (id, v, set) => {
+          const i = h("input", { type: "date", id, value: v });
+          i.onchange = () => {
+            if (i.value && i.value < "2000") return;
+            set(i.value);
+            page = 0;
+            render();
+          };
+          return i;
+        };
+        return h(
+          "div",
+          { className: "bar" },
+          s,
+          h("span", {}, "de"),
+          dia("de", de, (x) => (de = x)),
+          h("span", {}, "até"),
+          dia("ate", ate, (x) => (ate = x)),
+          h(
+            "button",
+            {
+              onclick: () => {
+                de = ate = "";
+                render();
+              },
+            },
+            "Limpar datas",
+          ),
+        );
+      }
+      try {
+        ativos = JSON.parse(localStorage.getItem("filtros"));
+      } catch (e) {}
+      const guarda = () => {
+        try {
+          localStorage.setItem("filtros", JSON.stringify(ativos));
+        } catch (e) {}
+      };
+      const nomeF = (k) =>
+        k === "_sag" ? "SAG" : (cols.find((c) => c.k === k) || {}).n;
+      const valF = (r, k) =>
+        k === "_sag"
+          ? sag(r)
+          : val(
+              r,
+              cols.find((c) => c.k === k),
+            ).trim();
+      const passa = (r, menos) =>
+        noPeriodo(r) &&
+        Object.entries(flt).every(
+          ([k, v]) => k === menos || !v || !nomeF(k) || valF(r, k) === v,
+        );
+      function filtros() {
+        if (!Array.isArray(ativos))
+          ativos = cols.length
+            ? ["CANAL", "_sag", "ANALISTA", "SUPERVISOR", "SITE", "TURNO"]
+                .map((n) =>
+                  n === "_sag" ? n : (cols.find((c) => c.n === n) || {}).k,
+                )
+                .filter(Boolean)
+            : null;
+        const usados = (ativos || []).filter(nomeF);
+        const sels = usados.map((k) => {
+          const b = rows.filter((r) => passa(r, k)),
+            o = cont2(b, k),
+            v = flt[k] || "";
+          if (v && !o[v]) o[v] = 0;
+          const s = h(
+            "select",
+            { id: "flt" + k },
+            h("option", { value: "" }, `Todos (${b.length})`),
+            ...Object.keys(o)
+              .sort()
+              .map((x) =>
+                h("option", { value: x }, `${x.slice(0, 50)} (${o[x]})`),
+              ),
+          );
+          s.value = v;
+          s.onchange = () => {
+            flt[k] = s.value;
+            page = 0;
+            render();
+          };
+          const x = h(
+            "button",
+            {
+              ariaLabel: "Remover filtro " + nomeF(k),
+              onclick: () => {
+                delete flt[k];
+                ativos = usados.filter((y) => y !== k);
+                guarda();
+                render();
+              },
+            },
+            "×",
+          );
+          return h(
+            "div",
+            { className: "box" },
+            h("small", {}, nomeF(k)),
+            h("br"),
+            s,
+            " ",
+            x,
+          );
+        });
+        const mais = h(
+          "select",
+          { ariaLabel: "Adicionar filtro" },
+          h("option", { value: "" }, "+ Adicionar filtro"),
+          ...[{ k: "_sag", n: "SAG" }, ...cols]
+            .filter((c) => !usados.includes(c.k))
+            .map((c) => h("option", { value: c.k }, c.n.slice(0, 50))),
+        );
+        mais.onchange = () => {
+          ativos = [...usados, mais.value];
+          guarda();
+          render();
+        };
+        return h(
+          "div",
+          { className: "bar" },
+          ...sels,
+          mais,
+          h(
+            "button",
+            {
+              onclick: () => {
+                flt = {};
+                page = 0;
+                de = ate = "";
+                render();
+              },
+            },
+            "Limpar filtros",
+          ),
+        );
+      }
+      const cont2 = (l, k) =>
+        l.reduce((o, r) => {
+          const v = valF(r, k);
+          if (v) o[v] = (o[v] || 0) + 1;
+          return o;
+        }, {});
+      function sup() {
+        const barraF = filtros(),
+          base2 = rows.filter((r) => passa(r)),
+          l = base2.filter(done);
+        const file = h("input", {
+          type: "file",
+          accept: ".xlsx",
+          hidden: true,
+        });
+        file.onchange = () => importar(file.files[0]);
+        const imp = h("button", { className: "p" }, "Importar planilha");
+        if (rows.length) twice(imp, () => file.click());
+        else imp.onclick = () => file.click();
+        const add = h(
+          "button",
+          {
+            onclick: () => {
+              const n = Math.max(0, ...rows.map((r) => r.n)) + 1;
+              busca = "";
+              flt = {};
+              de = ate = "";
+              page = Math.floor(rows.length / 25);
+              put(() => db.doc("casos/n" + Date.now()).set({ _n: n }));
+            },
+          },
+          "Adicionar linha",
+        );
+        const nc = h("input", { placeholder: "Nome da nova coluna" }),
+          tipo = h(
+            "select",
+            {},
+            h("option", { value: "" }, "Coluna de informação"),
+            h("option", { value: "1" }, "Coluna de preenchimento"),
+          );
+        const addc = h(
+          "button",
+          {
+            onclick: () => {
+              if (nc.value.trim()) {
+                cols.push({
+                  k: "x" + Date.now(),
+                  n: nc.value.trim(),
+                  f: !!tipo.value,
+                });
+                saveCols();
+              }
+            },
+          },
+          "Adicionar coluna",
+        );
+        const fl = base2.filter(match),
+          pages = Math.max(1, Math.ceil(fl.length / 25));
+        page = Math.min(page, pages - 1);
+        const head = h(
+          "tr",
+          {},
+          h("th", {}, "Linha"),
+          ...cols.map((c) => {
+            const i = h("input", {
+              value: c.n,
+              size: 18,
+              ariaLabel: "Nome da coluna",
+            });
+            i.onchange = () => {
+              c.n = i.value;
+              saveCols();
+            };
+            return h(
+              "th",
+              {},
+              i,
+              " ",
+              twice(h("button", {}, "Excluir"), () => {
+                cols = cols.filter((x) => x !== c);
+                saveCols();
+              }),
+            );
+          }),
+        );
+        const body = fl.slice(page * 25, page * 25 + 25).map((r) =>
+          h(
+            "tr",
+            {},
+            h(
+              "td",
+              {},
+              twice(h("button", {}, "Excluir"), () =>
+                put(() => db.doc("casos/" + r.id).delete()),
+              ),
+            ),
+            ...cols.map((c) => {
+              const d = h("div", { contentEditable: "true" }, val(r, c));
+              d.onblur = () => {
+                if (d.innerText !== val(r, c))
+                  put(() =>
+                    db.doc("casos/" + r.id).update({ [c.k]: d.innerText }),
+                  );
+              };
+              return h("td", {}, d);
+            }),
+          ),
+        );
+        return [
+          periodo(),
+          barraF,
+          h(
+            "div",
+            { className: "bar" },
+            h(
+              "b",
+              {},
+              `${base2.length} casos: ${l.length} monitorias lançadas, ${base2.length - l.length} pendentes`,
+            ),
+          ),
+          h(
+            "div",
+            { className: "graf" },
+            graf("Monitorias por monitor", cont(l, cWho())),
+            graf("Monitorias por dia", cont(l, cWhen())),
+            graf("Causa principal do NPS", cont(l, col(/PRINCIPAL DO NPS/i))),
+            graf("Controlável pela Konecta?", cont(l, col(/CONTROL/i))),
+            graf("Causa secundária do NPS", cont(l, col(/SECUND.RIA NPS/i))),
+            graf("Causa principal do FCR", cont(l, col(/PRINCIPAL DO FCR/i))),
+            graf("Ação de melhoria", cont(l, col(/DE MELHORIA/i))),
+            graf("Responsável pela ação", cont(l, col(/RESPONS/i))),
+            graf("O LEA avaliou certo?", cont(l, col(/LEA AVALIOU/i))),
+            graf(
+              "Voz e No Voz",
+              cont2(l, (cols.find((c) => c.n === "CANAL") || {}).k),
+            ),
+            graf("Analisados por SAG", cont2(l, "_sag")),
+            graf(
+              "Pendentes por SAG",
+              cont2(
+                base2.filter((r) => !done(r)),
+                "_sag",
+              ),
+            ),
+            graf("Por supervisor (15 maiores)", cont(l, col(/^SUPERVISOR$/i))),
+            graf("Por operador (15 maiores)", cont(l, col(/^OPERADOR$/i))),
+            graf("Por site", cont(l, col(/^SITE$/i))),
+            graf("Por turno", cont(l, col(/^TURNO$/i))),
+          ),
+          h(
+            "div",
+            { className: "bar" },
+            imp,
+            file,
+            h("button", { onclick: exportar }, "Exportar Excel"),
+            add,
+            nc,
+            tipo,
+            addc,
+          ),
+          h(
+            "div",
+            { className: "bar" },
+            busc(),
+            h(
+              "button",
+              {
+                onclick: () => {
+                  page = Math.max(0, page - 1);
+                  render();
+                },
+              },
+              "Anterior",
+            ),
+            h("span", {}, `Página ${page + 1} de ${pages}`),
+            h(
+              "button",
+              {
+                onclick: () => {
+                  page++;
+                  render();
+                },
+              },
+              "Próxima",
+            ),
+          ),
+          h(
+            "div",
+            { className: "box scroll", id: "tab" },
+            h("table", {}, head, ...body),
+          ),
+        ];
+      }
+
+      function render() {
+        if (!db) return;
+        const a = document.activeElement,
+          id = a && a.id,
+          pos = a && a.selectionStart;
+        const sc = ["lista", "info", "an", "tab"]
+          .map((i) => [i, document.getElementById(i)])
+          .filter((x) => x[1])
+          .map(([i, e]) => [i, e.scrollTop, e.scrollLeft]);
+        $("#tm").className = aba === "m" ? "p" : "";
+        $("#ta").className = aba === "a" ? "p" : "";
+        $("#ta").hidden = !admin;
+        view.replaceChildren(...(aba === "m" ? monitor() : sup()));
+        sc.forEach(([i, t, l]) => {
+          const e = document.getElementById(i);
+          if (e) {
+            e.scrollTop = t;
+            e.scrollLeft = l;
+          }
+        });
+        if (id) {
+          const e = document.getElementById(id);
+          if (e) {
+            e.focus();
+            try {
+              e.setSelectionRange(pos, pos);
+            } catch (x) {}
+          }
+        }
+      }
+      /* mudanças remotas não interrompem quem está digitando */
+      let late = false;
+      function remote() {
+        const a = document.activeElement;
+        if (
+          a &&
+          view.contains(a) &&
+          a.matches("input,textarea,select,[contenteditable]")
+        ) {
+          late = true;
+          const r = rows.find((x) => x.id === sel),
+            w = $("#aviso");
+          if (r && w) w.textContent = aviso(r);
+        } else render();
+      }
+      view.addEventListener("focusout", () =>
+        setTimeout(() => {
+          if (late) {
+            late = false;
+            remote();
+          }
+        }, 200),
+      );
+      $("#tm").onclick = () => {
+        aba = "m";
+        render();
+      };
+      $("#ta").onclick = () => {
+        aba = "a";
+        render();
+      };
+
+      async function importar(f) {
+        if (!f) return;
+        try {
+          const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+          const sh = (n) =>
+            wb.Sheets[n]
+              ? XLSX.utils.sheet_to_json(wb.Sheets[n], {
+                  header: 1,
+                  raw: false,
+                  dateNF: "dd/mm/yyyy",
+                  defval: "",
+                })
+              : [];
+          const d = sh(wb.Sheets["CASOS 2"] ? "CASOS 2" : wb.SheetNames[0]),
+            ls = sh("LISTAS"),
+            p5 = sh("Página5");
+          const lst = (s, i) => [
+            ...new Set(
+              s
+                .slice(1)
+                .map((r) => String(r[i] || "").trim())
+                .filter(Boolean),
+            ),
+          ];
+          const opt = (n) =>
+            /PRINCIPAL DO FCR/.test(n)
+              ? lst(ls, 0)
+              : /PRINCIPAL DO NPS/.test(n)
+                ? lst(ls, 5)
+                : /SECUND.RIA NPS/.test(n)
+                  ? lst(ls, 6)
+                  : /CONTROL|BOT|FOMENTOU/.test(n)
+                    ? lst(ls, 1)
+                    : /LEA AVALIOU/.test(n)
+                      ? lst(ls, 2)
+                      : /DE MELHORIA/.test(n)
+                        ? lst(ls, 3)
+                        : /RESPONS/.test(n)
+                          ? lst(ls, 4)
+                          : /MOTIVO DE CONTATO AVALIADO/.test(n)
+                            ? lst(p5, 9)
+                            : [];
+          const ini = d[0].findIndex((n) => /CAUSA PRINCIPAL DO FCR/i.test(n));
+          if (ini < 0)
+            throw { message: "aba sem a coluna CAUSA PRINCIPAL DO FCR" };
+          cols = d[0].map((n, i) => ({
+            k: "c" + i,
+            n: String(n).trim(),
+            f: i >= ini,
+            o: i >= ini ? opt(String(n).toUpperCase()) : [],
+          }));
+          const data = d.slice(1).filter((r) => r[0]);
+          let q = 0;
+          const novos = new Set(data.map((r, i) => "l" + i));
+          for (const r of rows.filter((r) => !novos.has(r.id)))
+            await put(() => db.doc("casos/" + r.id).delete());
+          await saveCols();
+          const work = async () => {
+            while (q < data.length) {
+              const i = q++,
+                o = { _n: i };
+              data[i].forEach((v, j) => {
+                if (v !== "") o["c" + j] = String(v);
+              });
+              await put(() => db.doc("casos/l" + i).set(o));
+              if (i % 20 == 0) say(`Importando ${i} de ${data.length}…`);
+            }
+          };
+          await Promise.all([work(), work(), work(), work()]);
+          say(data.length + " casos importados.");
+        } catch (e) {
+          say("Falha na importação: " + (e.message || e.code));
+        }
+      }
+      async function exportar() {
+        if (!dl) return say("Download indisponível nesta visualização.");
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.aoa_to_sheet([
+            cols.map((c) => c.n),
+            ...rows.map((r) => cols.map((c) => val(r, c))),
+          ]),
+          "CASOS 2",
+        );
+        try {
+          await dl.save({
+            filename: "monitoria_nps_lea.xlsx",
+            data: new Blob([
+              XLSX.write(wb, { type: "array", bookType: "xlsx" }),
+            ]),
+          });
+        } catch (e) {
+          say("Download não concluído.");
+        }
+      }
+
+      (async () => {
+        // Autenticação via Supabase (Google OAuth)
+        const user = await getSession();
+        if (!user) {
+          say("Faça login para usar.");
+          return;
+        }
+        me = user.id;
+
+        // Primeiro nome do login Google → preenche "Seu nome (monitor)"
+        const full =
+          (user.user_metadata &&
+            (user.user_metadata.full_name || user.user_metadata.name)) ||
+          "";
+        const first = (full || user.email || "").split(/[\s@(]/)[0];
+        if (first && !nome.value.trim()) nome.value = first;
+        try {
+          if (nome.value) localStorage.setItem("nome", nome.value);
+        } catch (e) {}
+
+        // Cargo: supervisores e admin veem a aba "Analista / Supervisor"
+        const profile = await getProfile();
+        admin = profile ? ["supervisor", "admin"].includes(profile.cargo) : false;
+
+        db = createDbAdapter();
+        room = createRoomAdapter(() => me);
+        dl = { save: ({ filename, data }) => downloadBlob(filename, data) };
+
+        db.doc("config/cols").onSnapshot((s) => {
+          cols = s.exists ? [...s.data().list.map((c) => ({ ...c }))] : [];
+          remote();
+        });
+        db.collection("casos")
+          .limit(1000)
+          .onSnapshot((s) => {
+            rows = s.docs
+              .map((x) => ({ id: x.id, d: x.data(), n: x.data()._n || 0 }))
+              .sort((a, b) => a.n - b.n);
+            say(
+              rows.length
+                ? ""
+                : 'Base vazia. O supervisor deve abrir "Analista / Supervisor" e importar a planilha.',
+            );
+            remote();
+          });
+
+        room.onPeers((c) => {
+          peers = c.peers;
+          $("#on").textContent = c.peers.length + " online";
+          remote();
+        });
+        pres();
+
+        // Heartbeat de presença + limpeza ao sair
+        setInterval(pres, 15000);
+        window.addEventListener("beforeunload", async () => {
+          if (me) {
+            try {
+              await supabase.from("npslea_presence").delete().eq("user_id", me);
+            } catch (e) {}
+          }
+        });
+
+        render();
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="menu.js"></script>
+    <script type="module" src="auth-guard.js"></script>
+  </body>
+</html>

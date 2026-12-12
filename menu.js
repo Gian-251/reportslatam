@@ -9,6 +9,7 @@
         { href: 'qualidade.html', icon: 'bi-bar-chart-line',    label: 'Painel de Qualidade' },
         { href: 'radar.html',     icon: 'bi-radar',             label: 'Radar de Oportunidades' },
         { href: 'lea.html',       icon: 'bi-list-check',        label: 'Validação de Interações' },
+        { href: 'NPSxLEA.html',   icon: 'bi-chat-left-quote',   label: 'Monitoria NPS x LEA' },
         { href: 'admin.html',     icon: 'bi-gear',              label: 'Admin Usuários' }
     ];
 

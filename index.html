@@ -777,6 +777,57 @@
 
         /* Inicia com o modelo Especial de Natal pronto para edição */
         applyXmasPreset();
+
+        /* ===== Recebe dados transferidos do NPS x LEA ===== */
+        function applyTransferFromNpsxlea() {
+            let data = null;
+            try {
+                data = JSON.parse(localStorage.getItem('npsxlea_report_transfer') || 'null');
+            } catch (e) { data = null; }
+            const from = new URLSearchParams(window.location.search).get('from');
+            if (from !== 'npsxlea' || !data) return;
+            try { localStorage.removeItem('npsxlea_report_transfer'); } catch (e) {}
+
+            // Modelo de desvio inadmissível
+            $('model').value = 'red';
+
+            // Campos
+            $('agent').value = data.agente || '';
+            $('bp').value = data.bp || '';
+            $('cell').value = data.celula || '';
+            $('date').value = data.data || '';
+            $('duration').value = data.duracao || '';
+            $('hour').value = data.hora || '';
+            $('callid').value = data.callid || '';
+            $('nps').value = data.nota ? (data.classe ? data.nota + ' · ' + data.classe : data.nota) : '';
+            $('return').value = data.retorno || 'Feedback de desvio';
+            $('rsup').textContent = data.supervisor || '—';
+
+            // Rótulos/título de desvio
+            $('rdesctitle').textContent = 'Descrição do desvio:';
+            $('lopp').textContent = 'Oportunidade:';
+            $('laction').textContent = 'Ação:';
+            $('rfoot').textContent = 'Qualidade · Uso interno';
+
+            setRich('rsummary',
+                (data.comentario ? '**COMENTÁRIO DO CLIENTE:** ' + data.comentario + '\n\n' : '') +
+                (data.canal || data.motivo ? (data.canal ? 'Canal: ' + data.canal + '. ' : '') + 'Motivo: ' + (data.motivo || 'não informado') + '.\n' : '') +
+                (data.lea_acao ? '\nContexto (LEA): ' + data.lea_acao : '') +
+                (data.observacao ? '\n\nObservação do analista: ' + data.observacao : '')
+            );
+            setRich('ropp',
+                (data.desvio ? '**Desvio identificado:** ' + data.desvio + '\n' : '') +
+                (data.desvio2 ? '**Causa secundária:** ' + data.desvio2 + '\n' : '') +
+                (data.analista ? 'Analista responsável: ' + data.analista : '')
+            );
+            setRich('raction',
+                (data.acao ? '**Ação de melhoria:** ' + data.acao + '\n' : '') +
+                (data.responsavel ? 'Responsável: ' + data.responsavel : '')
+            );
+
+            update(true);
+        }
+        applyTransferFromNpsxlea();
     </script>
     <script src="menu.js"></script>
     <script type="module" src="auth-guard.js"></script>

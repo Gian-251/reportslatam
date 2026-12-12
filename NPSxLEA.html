@@ -569,6 +569,12 @@
             say("Análise salva.");
           };
           an.append(b);
+
+          const grp = h("button", { className: "p" }, "📄 Gerar report");
+          grp.style.marginTop = "6px";
+          grp.style.width = "100%";
+          grp.onclick = () => geraReport(r);
+          an.append(grp);
         }
         return [
           h(
@@ -591,6 +597,47 @@
             ? "Este caso foi salvo por outra pessoa. Reabra para ver."
             : "")
         );
+      }
+
+      // Gera um report (desvio) com os dados do caso e encaminha para index.html
+      function geraReport(r) {
+        const cur = rows.find((x) => x.id === sel) || r;
+        const merged = { ...(cur.d || {}) };
+        fill().forEach((c) => {
+          if (form[c.k] !== undefined && form[c.k] !== "") merged[c.k] = form[c.k];
+        });
+        if (cWho() && !merged[cWho().k]) merged[cWho().k] = nome.value.trim();
+        const v = (re) => {
+          const c = col(re);
+          return c ? merged[c.k] || "" : "";
+        };
+        const data = {
+          agente: v(/^OPERADOR/i),
+          bp: v(/^BP$/i),
+          supervisor: v(/^SUPERVISOR$/i),
+          celula: v(/^SAG$/i) || v(/CELULA|CÉLULA/i),
+          data: v(/DATA DO CONTATO/i) || v(/^DATA$/i) || v(/^DIA$/i),
+          duracao: v(/DURA/i),
+          hora: v(/HORA/i),
+          canal: v(/^CANAL$/i),
+          callid: v(/^ID CHAMADA$/i) || v(/ID PESQUISA/i),
+          nota: v(/NOTA NPS/i),
+          classe: v(/^CLASSE$/i),
+          motivo: v(/MOTIVO DO CONTATO/i),
+          comentario: v(/COMENTÁRIO NPS/i) || v(/COMENTÁRIO ADICIONAL/i),
+          desvio: v(/CAUSA PRINCIPAL DO NPS/i) || v(/CAUSA PRINCIPAL DO FCR/i),
+          desvio2: v(/CAUSA SECUNDÁRIA NPS/i) || v(/CAUSA SECUNDÁRIA FCR/i),
+          acao: v(/DE MELHORIA/i),
+          responsavel: v(/RESPONS/i),
+          observacao: v(/OBSERV/i),
+          analista: v(/^ANALISTA$/i),
+          lea_acao: v(/LEA: AÇÃO DO OPERADOR/i) || v(/LEA: RESOLUÇÃO/i),
+          retorno: "Feedback de desvio",
+        };
+        try {
+          localStorage.setItem("npsxlea_report_transfer", JSON.stringify(data));
+        } catch (e) {}
+        window.location.href = "index.html?from=npsxlea";
       }
 
       /* SUPERVISOR */

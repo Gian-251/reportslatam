@@ -32,8 +32,8 @@ export async function signIn(email, password) {
 
 /**
  * Calcula a URL base do site respeitando subdiretórios (GitHub Pages).
- * Ex: https://gian-251.github.io/reportslatam/qualidade.html
- *     → base = 'https://gian-251.github.io/reportslatam/'
+ * Ex: https://gian-251.github.io/qualidade/qualidade.html
+ *     → base = 'https://gian-251.github.io/qualidade/'
  *     Em localhost: http://localhost:3000/qualidade.html → base = 'http://localhost:3000/'
  */
 export function baseUrl() {

@@ -1,4 +1,4 @@
-# reportslatam
+# qualidade
 
 Aplicação estática de qualidade LATAM. Abra `index.html` para gerar reports ou `qualidade.html` para consultar o painel.
 

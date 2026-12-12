@@ -1,6 +1,6 @@
 -- ============================================================
 -- SQL EDITOR - Supabase: Tabela qualidade + Perfis com restrição de e-mail
--- Projeto: reportslatam | Qualidade LATAM
+-- Projeto: qualidade | Qualidade LATAM
 -- Domínios permitidos: @outsourcing-account.com, @konecta.com, @latam.com
 -- ============================================================
 

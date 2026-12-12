@@ -338,6 +338,19 @@
         img.style.boxShadow = "0 0 0 2px #fff";
         return img;
       };
+      const repBadge = (r) => {
+        const s = document.createElement("span");
+        s.style.fontSize = "11px";
+        s.style.fontWeight = "700";
+        if (r.d && r.d.__report) {
+          s.textContent = "● Report ✓";
+          s.style.color = "#12803c";
+        } else {
+          s.textContent = "○ Sem report";
+          s.style.color = "#9aa3af";
+        }
+        return s;
+      };
       const pres = () =>
         room && room.presence({ id: sel, nome: nome.value, avatar: avatarUrl }).catch(() => {});
       const match = (r) =>
@@ -474,6 +487,7 @@
             val(r, cols[0]) || "(novo caso)",
             h("br"),
             h("small", {}, val(r, col(/^OPERADOR/))),
+            h("div", {}, repBadge(r)),
             w
               ? h(
                   "div",
@@ -591,30 +605,13 @@
           };
           an.append(b);
 
-          // Caixa de confirmação antes de gerar o report
-          const confRow = document.createElement("div");
-          confRow.style.marginTop = "8px";
-          const conf = document.createElement("input");
-          conf.type = "checkbox";
-          conf.id = "confReport";
-          conf.style.marginRight = "6px";
-          conf.style.width = "auto";
-          const confTxt = document.createElement("span");
-          confTxt.textContent = "Confirmo que revisei e preenchi todas as informações.";
-          confTxt.style.fontWeight = "500";
-          confRow.append(conf, confTxt);
-          an.append(confRow);
-
           const grp = h("button", { className: "p" }, "📄 Gerar report");
           grp.style.marginTop = "6px";
           grp.style.width = "100%";
           grp.onclick = () => {
-            if (!conf.checked) {
-              return say("Marque a caixa de confirmação antes de gerar o report.");
-            }
             const faltando = pendentes(r);
             if (faltando.length) {
-              return say("Faltam informações: " + faltando.join(", "));
+              return say("Faltam marcações: " + faltando.join(", "));
             }
             geraReport(r);
           };
@@ -656,12 +653,13 @@
         if (cWho() && !merged[cWho().k]) merged[cWho().k] = nome.value.trim();
         return fill()
           .filter((c) => c !== cWho() && c !== cWhen())
+          .filter((c) => c.o && c.o.length)
           .filter((c) => !String(merged[c.k] || "").trim())
           .map((c) => c.n);
       }
 
       // Gera um report (desvio) com os dados do caso e encaminha para index.html
-      function geraReport(r) {
+      async function geraReport(r) {
         const cur = rows.find((x) => x.id === sel) || r;
         const merged = { ...(cur.d || {}) };
         fill().forEach((c) => {
@@ -697,6 +695,12 @@
         };
         try {
           localStorage.setItem("npsxlea_report_transfer", JSON.stringify(data));
+        } catch (e) {}
+        // Marca o caso como "tem report" (indicador ativo)
+        try {
+          await put(() =>
+            db.doc("casos/" + sel).update({ __report: new Date().toISOString() }),
+          );
         } catch (e) {}
         window.location.href = "index.html?from=npsxlea";
       }

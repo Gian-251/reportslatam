@@ -570,10 +570,33 @@
           };
           an.append(b);
 
+          // Caixa de confirmação antes de gerar o report
+          const confRow = document.createElement("div");
+          confRow.style.marginTop = "8px";
+          const conf = document.createElement("input");
+          conf.type = "checkbox";
+          conf.id = "confReport";
+          conf.style.marginRight = "6px";
+          conf.style.width = "auto";
+          const confTxt = document.createElement("span");
+          confTxt.textContent = "Confirmo que revisei e preenchi todas as informações.";
+          confTxt.style.fontWeight = "500";
+          confRow.append(conf, confTxt);
+          an.append(confRow);
+
           const grp = h("button", { className: "p" }, "📄 Gerar report");
           grp.style.marginTop = "6px";
           grp.style.width = "100%";
-          grp.onclick = () => geraReport(r);
+          grp.onclick = () => {
+            if (!conf.checked) {
+              return say("Marque a caixa de confirmação antes de gerar o report.");
+            }
+            const faltando = pendentes(r);
+            if (faltando.length) {
+              return say("Faltam informações: " + faltando.join(", "));
+            }
+            geraReport(r);
+          };
           an.append(grp);
         }
         return [
@@ -597,6 +620,20 @@
             ? "Este caso foi salvo por outra pessoa. Reabra para ver."
             : "")
         );
+      }
+
+      // Campos de preenchimento obrigatórios que ainda estão vazios
+      function pendentes(r) {
+        const cur = rows.find((x) => x.id === sel) || r;
+        const merged = { ...(cur.d || {}) };
+        fill().forEach((c) => {
+          if (form[c.k] !== undefined && form[c.k] !== "") merged[c.k] = form[c.k];
+        });
+        if (cWho() && !merged[cWho().k]) merged[cWho().k] = nome.value.trim();
+        return fill()
+          .filter((c) => c !== cWho() && c !== cWhen())
+          .filter((c) => !String(merged[c.k] || "").trim())
+          .map((c) => c.n);
       }
 
       // Gera um report (desvio) com os dados do caso e encaminha para index.html

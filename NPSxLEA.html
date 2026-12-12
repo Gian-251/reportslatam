@@ -290,6 +290,7 @@
         busca = "",
         filtro = "pend",
         fMon = "",
+        reportMode = false,
         admin = true,
         form = {},
         base = "";
@@ -466,12 +467,7 @@
         const l = rows.filter(
           (r) =>
             match(r) &&
-            noPeriodo(r) &&
-            (!fc || canal(r) === fc) &&
-            (!fs || sag(r) === fs) &&
-            (!fsup || supVal(r) === fsup) &&
-            (!fsite || siteVal(r) === fsite) &&
-            (!fturno || turnoVal(r) === fturno) &&
+            passa(r) &&
             (filtro === "todos" || (filtro === "feito") === done(r)),
         );
         const box = h(
@@ -506,6 +502,7 @@
       }
       function open(id) {
         sel = id;
+        reportMode = false;
         const r = rows.find((x) => x.id === id);
         form = {};
         fill().forEach((c) => (form[c.k] = val(r, c)));
@@ -579,12 +576,37 @@
               e.oninput = () => (form[c.k] = e.value);
               an.append(h("label", {}, c.n, e));
             });
-          const b = h("button", { className: "p" }, "Salvar análise");
+          // Interruptor: reportar ou apenas salvar
+          const repRow = document.createElement("div");
+          repRow.style.marginTop = "8px";
+          repRow.style.display = "flex";
+          repRow.style.alignItems = "center";
+          repRow.style.gap = "8px";
+          const repToggle = document.createElement("input");
+          repToggle.type = "checkbox";
+          repToggle.style.width = "auto";
+          repToggle.checked = reportMode;
+          repToggle.onchange = () => (reportMode = repToggle.checked);
+          const repLbl = document.createElement("span");
+          repLbl.textContent = "Reportar (abrir report após salvar)";
+          repLbl.style.fontWeight = "600";
+          repLbl.style.fontSize = "13px";
+          repRow.append(repToggle, repLbl);
+          an.append(repRow);
+
+          const b = h("button", { className: "p" }, "Salvar monitoria");
           let force = false;
           b.onclick = async () => {
             if (!nome.value.trim()) {
               nome.focus();
               return say("Informe seu nome antes de salvar.");
+            }
+            // Se marcar para reportar, valida todas as caixas de seleção
+            if (repToggle.checked) {
+              const faltando = pendentes(r);
+              if (faltando.length) {
+                return say("Faltam marcações: " + faltando.join(", "));
+              }
             }
             const cur = rows.find((x) => x.id === sel);
             if (!cur) return say("Este caso foi excluído.");
@@ -601,31 +623,20 @@
             );
             base = mine;
             await put(() => db.doc("casos/" + sel).update(up));
-            say("Análise salva.");
+            if (repToggle.checked) {
+              say("Análise salva. Abrindo report…");
+              await geraReport(r);
+            } else {
+              say("Análise salva.");
+            }
           };
           an.append(b);
-
-          const grp = h("button", { className: "p" }, "📄 Gerar report");
-          grp.style.marginTop = "6px";
-          grp.style.width = "100%";
-          grp.onclick = () => {
-            const faltando = pendentes(r);
-            if (faltando.length) {
-              return say("Faltam marcações: " + faltando.join(", "));
-            }
-            geraReport(r);
-          };
-          an.append(grp);
         }
         return [
+          filtros(),
           h(
             "div",
             { className: "bar" },
-            filtroDe("canal", "Voz e No Voz", canal, fc, (x) => (fc = x)),
-            filtroDe("sag", "Todas as SAGs", sag, fs, (x) => (fs = x)),
-            filtroDe("sup", "Todos os supervisores", supVal, fsup, (x) => (fsup = x)),
-            filtroDe("site", "Todos os sites", siteVal, fsite, (x) => (fsite = x)),
-            filtroDe("turno", "Todos os turnos", turnoVal, fturno, (x) => (fturno = x)),
             busc(),
             f,
           ),

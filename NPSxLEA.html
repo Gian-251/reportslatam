@@ -280,6 +280,7 @@
         room,
         dl,
         me = null,
+        avatarUrl = "",
         cols = [],
         rows = [],
         peers = [],
@@ -317,8 +318,28 @@
           .filter((p) => !p.sameTab && p.presence.id === id)
           .map((p) => p.presence.nome || "outro monitor")
           .join(", ");
+      const whoAvatars = (id) =>
+        peers
+          .filter((p) => !p.sameTab && p.presence.id === id && p.presence.avatar)
+          .map((p) => p.presence.avatar);
+      const profPic = (url, nome) => {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = nome || "";
+        img.title = nome || "";
+        img.width = 22;
+        img.height = 22;
+        img.style.borderRadius = "50%";
+        img.style.objectFit = "cover";
+        img.style.border = "2px solid var(--pr)";
+        img.style.background = "#fff";
+        img.style.verticalAlign = "middle";
+        img.style.marginRight = "3px";
+        img.style.boxShadow = "0 0 0 2px #fff";
+        return img;
+      };
       const pres = () =>
-        room && room.presence({ id: sel, nome: nome.value }).catch(() => {});
+        room && room.presence({ id: sel, nome: nome.value, avatar: avatarUrl }).catch(() => {});
       const match = (r) =>
         !busca ||
         Object.values(r.d)
@@ -433,7 +454,12 @@
             h("br"),
             h("small", {}, val(r, col(/^OPERADOR/))),
             w
-              ? h("div", { className: "warn" }, "Em análise: " + w)
+              ? h(
+                  "div",
+                  { className: "warn" },
+                  ...whoAvatars(r.id).map((u) => profPic(u, w)),
+                  h("span", {}, "Em análise: " + w),
+                )
               : done(r)
                 ? h("div", {}, h("small", {}, "Feito por " + val(r, cWho())))
                 : null,
@@ -1127,6 +1153,10 @@
           return;
         }
         me = user.id;
+        avatarUrl =
+          (user.user_metadata &&
+            (user.user_metadata.avatar_url || user.user_metadata.picture)) ||
+          "";
 
         // Primeiro nome do login Google → preenche "Seu nome (monitor)"
         const full =

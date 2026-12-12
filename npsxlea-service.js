@@ -116,6 +116,7 @@ export function createRoomAdapter(getUserId) {
       await supabase.from('npslea_presence').upsert({
         user_id: me,
         nome: (state && state.nome) || '',
+        avatar_url: (state && state.avatar) || '',
         caso_id: (state && state.id) || null,
         last_seen: new Date().toISOString(),
       });
@@ -126,11 +127,11 @@ export function createRoomAdapter(getUserId) {
         const cutoff = new Date(Date.now() - 30000).toISOString();
         const { data } = await supabase
           .from('npslea_presence')
-          .select('user_id, nome, caso_id')
+          .select('user_id, nome, caso_id, avatar_url')
           .gte('last_seen', cutoff);
         const peers = (data || [])
           .filter((p) => p.user_id !== me)
-          .map((p) => ({ sameTab: false, presence: { id: p.caso_id, nome: p.nome } }));
+          .map((p) => ({ sameTab: false, presence: { id: p.caso_id, nome: p.nome, avatar: p.avatar_url } }));
         cb({ peers });
       };
       load();

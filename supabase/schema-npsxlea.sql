@@ -22,9 +22,13 @@ CREATE TABLE IF NOT EXISTS npslea_casos (
 CREATE TABLE IF NOT EXISTS npslea_presence (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     nome TEXT NOT NULL DEFAULT '',
+    avatar_url TEXT,
     caso_id TEXT,
     last_seen TIMESTAMPTZ DEFAULT now()
 );
+
+-- Migração: garante a coluna de avatar caso a tabela já exista
+ALTER TABLE npslea_presence ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 
 -- Índices
 CREATE INDEX IF NOT EXISTS idx_npslea_casos_n ON npslea_casos(n);

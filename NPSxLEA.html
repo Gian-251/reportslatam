@@ -398,10 +398,16 @@
 
       /* MONITOR */
       let fc = "",
-        fs = "";
+        fs = "",
+        fsup = "",
+        fsite = "",
+        fturno = "";
       try {
         fc = localStorage.getItem("canal") || "";
         fs = localStorage.getItem("sag") || "";
+        fsup = localStorage.getItem("sup") || "";
+        fsite = localStorage.getItem("site") || "";
+        fturno = localStorage.getItem("turno") || "";
       } catch (e) {}
       const canal = (r) =>
         val(r, col(/^CANAL$/i))
@@ -409,6 +415,18 @@
           .toUpperCase();
       const sag = (r) =>
         (val(r, col(/^SAG$/i)) || val(r, col(/ULTIMA HABILIDADE/i)))
+          .trim()
+          .toUpperCase();
+      const supVal = (r) =>
+        val(r, col(/^SUPERVISOR$/i))
+          .trim()
+          .toUpperCase();
+      const siteVal = (r) =>
+        val(r, col(/^SITE$/i))
+          .trim()
+          .toUpperCase();
+      const turnoVal = (r) =>
+        val(r, col(/^TURNO$/i))
           .trim()
           .toUpperCase();
       function filtroDe(id, todos, fn, v, set) {
@@ -438,6 +456,9 @@
             noPeriodo(r) &&
             (!fc || canal(r) === fc) &&
             (!fs || sag(r) === fs) &&
+            (!fsup || supVal(r) === fsup) &&
+            (!fsite || siteVal(r) === fsite) &&
+            (!fturno || turnoVal(r) === fturno) &&
             (filtro === "todos" || (filtro === "feito") === done(r)),
         );
         const box = h(
@@ -605,6 +626,9 @@
             { className: "bar" },
             filtroDe("canal", "Voz e No Voz", canal, fc, (x) => (fc = x)),
             filtroDe("sag", "Todas as SAGs", sag, fs, (x) => (fs = x)),
+            filtroDe("sup", "Todos os supervisores", supVal, fsup, (x) => (fsup = x)),
+            filtroDe("site", "Todos os sites", siteVal, fsite, (x) => (fsite = x)),
+            filtroDe("turno", "Todos os turnos", turnoVal, fturno, (x) => (fturno = x)),
             busc(),
             f,
           ),
